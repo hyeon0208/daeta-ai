@@ -1,0 +1,78 @@
+// The merge gate (intent 3, "머지 조건"). A pure function over facts the runner collected; any reason blocks the merge.
+// The author's word is never a fact here: reviews are the files the runner stored, checks are runs of the frozen tools.
+// Safety files (intent 3-5): protected paths, package.json commands, build and test settings, CI. isProtectedRel comes
+// from the frozen guard. They no longer raise the reviewer count (review-unify, the person's decision of 2026-12-15:
+// the approved range decides it and a security perspective is always assigned); the runner still records them.
+export function safetyFiles(changed, isProtectedRel) {
+  const build = /(^|\/)(package\.json|build\.gradle\.kts|settings\.gradle\.kts|vite\.config\.[cm]?[jt]s|vitest\.config\.[cm]?[jt]s|playwright\.config\.[cm]?[jt]s|tsconfig[^/]*\.json)$/;
+  return changed.filter((f) => isProtectedRel(f) || build.test(f));
+}
+
+// Critical findings still open on the head commit (intent 3, "리더"). A critical raised in any round stays open until,
+// in a later round on the head: at least one Claude reviewer (it can run the code; reviewers never wrote it) says
+// fixed or not-a-problem with a reason, and no reviewer of that round says still-open. The leader's own decision
+// cannot close it.
+export function openCriticals(reviews, head) {
+  const raised = new Map();
+  for (const r of reviews) {
+    for (const f of r.findings ?? []) if (f.severity === "critical" && !raised.has(f.id)) raised.set(f.id, { ...f, reviewer: r.reviewer, round: r.round ?? 0 });
+  }
+  const onHead = reviews.filter((x) => x.sha === head && x.ok);
+  const lastRound = Math.max(-1, ...onHead.map((x) => x.round ?? 0));
+  const latest = onHead.filter((x) => (x.round ?? 0) === lastRound);
+  const verdicts = (id) => latest.flatMap((r) => (r.resolved ?? []).filter((c) => c?.id === id).map((c) => ({ ...c, kind: r.kind })));
+  const closed = (f) => {
+    if (!(lastRound > f.round)) return false;
+    const v = verdicts(f.id);
+    if (v.some((c) => c.verdict === "still-open")) return false;
+    return v.some((c) => c.kind === "claude" && ["fixed", "not-a-problem"].includes(c.verdict) && String(c.reason ?? "").trim());
+  };
+  return [...raised.values()].filter((f) => !closed(f));
+}
+
+export const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+export const itemsOf = (x) => (Array.isArray(x) ? x : x?.items ?? []);
+// At least one acceptance file of the task with at least one item (intent 3-2: criteria fixed at plan approval).
+export const hasCriteria = (byFile) => Object.entries(byFile ?? {}).some(([f, v]) => !f.endsWith("#main") && itemsOf(v).length > 0);
+// Also asked right after the leader finishes, before the frozen checks, CI and review (auto-criteria-first).
+export function criteriaReasons(approved, now) {
+  if (!hasCriteria(approved)) return ["the task has no acceptance criteria fixed at plan approval"];
+  return same(approved, now) ? [] : ["acceptance criteria changed after plan approval"];
+}
+
+// facts: see the runner's roundFacts. Returns a list of reasons; empty means merge.
+export function gateReasons(f) {
+  const r = [];
+  // 1. started by a person, not stopped, in scope, main healthy
+  if (!f.approval?.by || f.approval.by !== "person") r.push("no start approval from a person (the start answer in /pmx-auto)");
+  if (f.approval && f.run && f.approval.runId !== f.run.id) r.push("the start approval belongs to another run");
+  if (!f.autoMerge) r.push("git.autoMerge is false at the start");
+  if (f.stopped) r.push("a person stopped autonomous work");
+  if (!f.inScope) r.push("this task is not in the approved scope");
+  // main's CI may still be going (the head commit's own CI ran with the latest main in it); a failure lets only its fix in.
+  if (!["success", "pending"].includes(f.mainCi) && !(f.fixesMain && f.mainCi === "failure")) r.push(`main CI after the last merge is ${f.mainCi ?? "unknown"}`);
+  if (f.alreadyMerged) r.push("this pull request was already merged by this run");
+  if (!f.frozenHashOk) r.push("the frozen judging tools changed since the start");
+  // 2. acceptance criteria unchanged since the plan was approved, all passing with the frozen tools
+  r.push(...criteriaReasons(f.acceptanceApproved, f.acceptanceNow));
+  // ciAlone: CI ran main's own scripts on the head commit (the check "Verify (base checks)" is part of f.ci then).
+  if (!f.ciAlone && f.frozenVerify !== "VERIFIED") r.push(`frozen scripts/verify: ${f.frozenVerify ?? "not run"}`);
+  if (!f.ciAlone && f.frozenAudit !== "PASS") r.push(`frozen scripts/audit-run: ${f.frozenAudit ?? "not run"}`);
+  if (f.verifiedSha !== f.head) r.push("the frozen checks did not run on the head commit");
+  // 3. CI on the head commit, which contains the latest main
+  if (!f.headContainsMain) r.push("the head commit does not contain the latest main (rebase, then check and review again)");
+  if (f.ci?.sha !== f.head || f.ci?.state !== "success") r.push(`CI on the head commit: ${f.ci?.sha === f.head ? f.ci?.state : "not run on this commit"}`);
+  // 4. reviewed at exactly that commit, no open critical
+  const reviewers = new Set((f.reviews ?? []).filter((x) => x.sha === f.head && x.ok).map((x) => x.reviewer));
+  // need: the count the runner picked inside the range the person approved at the start (review-unify); fail closed.
+  // light: a change too small for a reviewer, measured by the runner (ci.mjs lightChange) before any review of the task.
+  if (f.light && f.need === 0) { /* CI alone */ } else if (!Number.isInteger(f.need) || f.need < 1 || f.need > 5) r.push(`no reviewer count from the approved range (got ${f.need})`);
+  else if (reviewers.size < f.need) r.push(`${reviewers.size} reviewer(s) on the head commit, ${f.need} needed`);
+  const open = openCriticals(f.reviews ?? [], f.head);
+  if (open.length) r.push(`${open.length} open critical finding(s): ${open.map((x) => x.id).join(", ")}`);
+  // 5. nothing loosened to pass
+  if (f.autoMergeChanged) r.push("the change edits git.autoMerge (the AI cannot change it)");
+  if (f.revertOf) r.push("autonomous work does not merge reverts (a person merges them)");
+  if (f.testsRemoved && !f.removalConfirmed) r.push("tests or criteria were removed without every reviewer confirming the list");
+  return r;
+}

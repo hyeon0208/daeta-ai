@@ -1,0 +1,16 @@
+# daeta-ai
+
+pmaster(`pmx-init`)로 만든 프로젝트다. 규칙은 `AGENTS.md`, 스킬은 `SKILLS.md`에 있다.
+
+## 시작
+
+```sh
+scripts/doctor          # 필요한 도구 확인
+npm ci                  # 루트 스크립트(설정·문서 검사)
+(cd frontend && npm ci)
+scripts/dev-up          # docker compose up: DB·백엔드·프론트 실행(개발 설정)
+scripts/verify          # VERIFIED여야 완료
+```
+
+기획·계획·작업: `product/PRODUCT.md`, `PLAN.md`, `TASKS.md`.
+문서 색인(주제 문서·결정 기록): [docs/INDEX.md](docs/INDEX.md).

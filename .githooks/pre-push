@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Second layer (agent-flow, git-modes): refuses pushes to main or dev, including deletes, unless workflow.config.json
+# allows it (that branch is git.mergeInto and git.needPR is false: a person merged into it). An allowed push must be a
+# fast-forward: a force push to main or dev is always refused. Also blocks pushes whose new commits contain secrets.
+# CI runs the secret scan again for pushes made with --no-verify, and branch protection refuses force pushes on GitHub.
+root="$(git rev-parse --show-toplevel)"
+zero=0000000000000000000000000000000000000000
+while read -r _ local_sha remote_ref remote_sha; do
+  # What a resume of autonomous work is checked against: only its runner writes it (its git runs no hooks). A person may
+  # remove what an old run left.
+  case "$remote_ref" in refs/pmx-auto/*)
+    if [ -n "${CLAUDECODE:-}" ]; then
+      echo "pre-push: push to $remote_ref is blocked (the record of an autonomous run; only its runner writes or removes it)." >&2
+      exit 1
+    fi ;;
+  esac
+  branch="${remote_ref#refs/heads/}"
+  if [ "$branch" = main ] || [ "$branch" = dev ]; then
+    allowed=no
+    if [ "$local_sha" != "$zero" ] && ROOT="$root" BRANCH="$branch" node --input-type=module -e '
+      const { pushAllowed, readConfig } = await import(`file://${process.env.ROOT}/scripts/lib/guard.mjs`);
+      process.exit(pushAllowed(process.env.BRANCH, readConfig(process.env.ROOT)) ? 0 : 1);
+    ' 2>/dev/null; then allowed=yes; fi
+    if [ "$allowed" != yes ]; then
+      echo "pre-push: push to $branch is blocked (direct pushes and deletes of main/dev go through a pull request; workflow.config.json controls this)." >&2
+      exit 1
+    fi
+    if [ "$remote_sha" != "$zero" ] && ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+      echo "pre-push: push to $branch is blocked: it is not a fast-forward (force pushes to main/dev are never allowed). Fetch, then merge or rebase onto origin/$branch." >&2
+      exit 1
+    fi
+  fi
+  [ "$local_sha" = "$zero" ] && continue
+  # New branch, or the remote moved to a commit we do not have (force-push): scan what no remote has yet.
+  if [ "$remote_sha" = "$zero" ] || ! git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then range="$local_sha --not --remotes"; else range="$remote_sha..$local_sha"; fi
+  "$root/scripts/check-secrets" range "$range" || exit 1
+done

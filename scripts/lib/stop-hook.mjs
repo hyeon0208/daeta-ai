@@ -1,0 +1,113 @@
+// Claude Code Stop hook. Judging lives in scripts/verify; this only calls it and decides whether to block the stop.
+// - No In Progress task in TASKS.md: allow (planning and question sessions are never blocked).
+// - The feature's plan is not approved yet: allow (the agent is asking the person).
+// - verify not VERIFIED: block with the failures, up to maxIterations (workflow.config.json) blocks in a row.
+// - After that: allow, and record the stop and its cause in the feature's progress.md (escape hatch).
+// - CI judges the project's pull requests (ciJudges): allow without verify (CI runs the whole of it before the merge).
+// - The leader of autonomous work ends with BLOCKED: allow without verify (the runner holds the task and never merges it).
+import { spawnSync } from "node:child_process";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { recordFromTasks } from "./active-record.mjs";
+import { blockedReason } from "./auto/claude.mjs";
+import { updateJson } from "./state-file.mjs";
+import os from "node:os";
+import path from "node:path";
+import { ciJudges } from "./git-config.mjs";
+import { featureState } from "./task-state.mjs";
+import { inProgress, readTasks } from "./verify/tasks.mjs";
+
+const root = process.env.CLAUDE_PROJECT_DIR ?? path.join(import.meta.dirname, "..", "..");
+// autonomous-work: a leader session runs both the project's hooks and the copy frozen at the start (stage-1 test T8).
+// Only the frozen copy judges, so the stop is not counted twice; it calls its own verify, not the worktree's.
+const autoHome = process.env.PMX_AUTO_HOME || path.join(os.homedir(), ".pmaster", "auto");
+const real = (p) => { try { return realpathSync(p); } catch { return p; } };
+const frozen = real(import.meta.dirname).startsWith(`${real(autoHome)}${path.sep}`);
+if (process.env.PMX_AUTO_RUN && !frozen) process.exit(0);
+let input = {};
+try {
+  input = JSON.parse(readFileSync(0, "utf8") || "{}");
+} catch {
+  // A malformed payload must not trap the session; treat it as a fresh stop.
+}
+
+// The root TASKS.md first, then tracked sub-project ones (examples/<name>/TASKS.md): a session started at the root
+// works on a sub-project with `scripts/verify --root <dir>`, and that project's task list is the one in progress.
+const ls = spawnSync("git", ["ls-files", "--", "*/TASKS.md"], { cwd: root, encoding: "utf8" });
+const subs = ls.status === 0 ? ls.stdout.split("\n").filter(Boolean).map((f) => path.dirname(f)) : [];
+let sub = "";
+let active = [];
+for (const dir of ["", ...subs]) {
+  active = inProgress(readTasks(path.join(root, dir)));
+  if (active.length) {
+    sub = dir;
+    break;
+  }
+}
+if (active.length === 0) process.exit(0);
+// The record of the task and its branch (stage-records), also when no prompt follows the turn that started the task.
+recordFromTasks(path.join(root, sub));
+if (process.env.PMX_AUTO_RUN && process.env.PMX_AUTO_ROLE === "leader" && blockedReason(input.last_assistant_message) !== null) process.exit(0);
+// CI checks the leader's pull request as soon as the session ends (auto-fast; the runner sets this, and says so to the
+// leader), so verify does not run here first.
+if (process.env.PMX_AUTO_RUN && process.env.PMX_AUTO_ROLE === "leader" && process.env.PMX_AUTO_CI === "1") process.exit(0);
+
+let config = {};
+try {
+  config = JSON.parse(readFileSync(path.join(root, "workflow.config.json"), "utf8"));
+} catch {
+  // Defaults when the config is missing or unreadable.
+}
+const max = config.maxIterations ?? 3;
+// CI runs the whole verify on the pull request before anything merges, so it does not run here at every stop. A leader
+// follows what its runner decided (PMX_AUTO_CI above). A sub-project is checked here: ciJudges only knows the root's CI.
+if (!process.env.PMX_AUTO_RUN && !sub && ciJudges(root, config)) process.exit(0);
+
+const feature = active.find((t) => t.feature)?.feature;
+
+// Waiting for the person's answer or approval: the plan gate already blocks code, and land and the judge still verify.
+if (feature && featureState(path.join(root, sub), feature).waiting) process.exit(0);
+
+const stateDir = path.join(root, ".pmaster", "state");
+const stateFile = path.join(stateDir, "stop-hook.json");
+mkdirSync(stateDir, { recursive: true });
+const session = input.session_id ?? null;
+
+// --root is relative to root (the cwd below): a frozen copy's verify would otherwise judge its own folder.
+const args = [path.join(import.meta.dirname, "..", "verify"), "--root", sub || ".", ...(feature ? ["--feature", feature] : [])];
+const r = spawnSync("bash", args, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+const report = `${r.stdout ?? ""}${r.stderr ?? ""}`.trim();
+const verdict = report.match(/^verify: (VERIFIED|NOT VERIFIED|INCONCLUSIVE)/m)?.[1] ?? `exit ${r.status}`;
+const reset = () => updateJson(stateFile, () => ({ session, blocks: 0 }));
+
+if (r.status === 0) {
+  reset();
+  process.exit(0);
+}
+
+// verify reached the same-failure limit: blocking again would only repeat the failure. Let the agent stop and report.
+if (/^\s+STOP same-failure limit/m.test(report)) {
+  reset();
+  process.exit(0);
+}
+
+// The count is read and written under the file's lock (after verify, which takes long), so two Stop hooks at once lose
+// no block. A stop that was not caused by this hook, or a new session, starts the count again.
+let blocks = null;
+updateJson(stateFile, (cur) => {
+  const n = input.stop_hook_active && cur?.session === session ? (cur.blocks ?? 0) : 0;
+  if (n < max) blocks = n + 1;
+  return { session, blocks: blocks ?? 0 };
+});
+if (blocks !== null) {
+  const reason = `scripts/verify: ${verdict} (stop blocked ${blocks}/${max}). Fix the failures below, then finish.\n${report.slice(-3000)}`;
+  process.stdout.write(JSON.stringify({ decision: "block", reason }));
+  process.exit(0);
+}
+
+// Escape hatch: allow the stop and leave a record for the human (the count was set back to 0 above).
+const causes = [...report.matchAll(/^\s+(?:fail|inconclusive|flaky)\s+(\S+ \S+?):?\s/gm)].map((m) => m[1]).join(", ") || verdict;
+const line = `- ${new Date().toISOString().slice(0, 16).replace("T", " ")} stop-hook: allowed stop after ${max} blocks, verdict ${verdict}, cause: ${causes} (human intervention needed)\n`;
+const progress = feature ? path.join(root, sub, "product", "features", feature, "progress.md") : null;
+if (progress && existsSync(path.dirname(progress))) appendFileSync(progress, line);
+else appendFileSync(path.join(stateDir, "stop-hook.log"), line);
+process.exit(0);

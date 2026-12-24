@@ -1,0 +1,12 @@
+{
+  "name": "daeta-ai",
+  "docsLanguage": "ko",
+  "gitMode": "fast",
+  "backend": "spring-boot",
+  "kotlinPackage": "com.example.daetaai",
+  "frontend": "nextjs",
+  "design": "ai",
+  "infra": "none",
+  "autoApply": true,
+  "githubOwner": "hyeon0208"
+}

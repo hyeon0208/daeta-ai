@@ -1,0 +1,174 @@
+// The morning report (intent 6): one GitHub issue made at the start and edited after every task, a copy in
+// <project>/.pmaster/auto/<date>/report.md, and a short summary for the Claude window. Plain words, problems first:
+// failed -> not verified -> passed. Unfixed security details of a public repository stay in the local copy only.
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { secretProblem } from "../cross-review.mjs";
+import { failedText, logFolder } from "./check-logs.mjs";
+import { originEnv } from "./origin.mjs";
+import { textOf } from "./text.mjs";
+
+const ISSUE_LIMIT = 60_000;
+const gh = (cwd, args, input) => {
+  const r = spawnSync("gh", args, { cwd, env: originEnv(cwd), input, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  return { ok: r.status === 0, out: (r.stdout ?? "").trim(), err: (r.stderr ?? "").trim() };
+};
+
+const pad = (n) => String(n).padStart(2, "0");
+const hm = (iso) => (iso ? `${pad(new Date(iso).getHours())}:${pad(new Date(iso).getMinutes())}` : "?");
+const dateOf = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+export function duration(fromIso, toIso, lang) {
+  const m = Math.max(0, Math.round((Date.parse(toIso) - Date.parse(fromIso)) / 60_000));
+  return textOf(lang).report.duration(Math.floor(m / 60), m % 60);
+}
+
+const STATUS = { merged: "✓", held: "✗", working: "…", todo: "·", skipped: "–" };
+const cell = (s) => String(s ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ");
+
+// task fields used: id, title, why, status, pr, prUrl, mergeCommit, heldReason, files[{file, note, from, to}],
+// decisions[{what, why}], findings[{severity, title, fixedIn?, kept?}], unverified[string], checks, attempts[string],
+// blocks[{tool, path, reason}] (refused tool calls), leaderBlocked (the leader's BLOCKED: reason), localBranch and
+// uncommitted (where a blocked task's work is), unkept (a resume found the hold only in run.json), detail and toldSecurity (the leader was given security details),
+// failedChecks (frozen checks that did not pass: check-logs.mjs), codexReplaced (why Claude took the subscribed Codex's seat)
+export function buildReport(run, { repo, now = new Date().toISOString(), publicRepo = false, final = null } = {}) {
+  const w = textOf(run.lang).report;
+  const url = (p) => `https://github.com/${repo}/${p}`;
+  const tasks = run.tasks ?? [];
+  const merged = tasks.filter((t) => t.status === "merged");
+  const held = tasks.filter((t) => t.status === "held");
+  const skipped = tasks.filter((t) => t.status === "skipped");
+  const unverified = tasks.flatMap((t) => (t.unverified ?? []).map((u) => ({ t, u })));
+  const finished = ["done", "stopped", "failed"].includes(run.status);
+  const failCount = held.length + skipped.length + (final?.failed ? 1 : 0);
+  const title = w.title(dateOf(run.startedAt), merged.length, failCount, !finished);
+  // A held task's leader may repeat the security details it was given: its words stay in the local copy.
+  const localOnly = (t) => publicRepo && t.status === "held" && Boolean(t.detail || t.toldSecurity);
+  // Test names a leader wrote may tell a security problem it was given.
+  const checkLine = (c, secret) => w.failedCheck(c.head.slice(0, 7), c.verify, c.audit, secret ? w.securityLocal : failedText(c), logFolder(c));
+  const checkLines = (t) => (t.failedChecks ?? []).map((c) => checkLine(c, publicRepo && Boolean(t.detail || t.toldSecurity)));
+  const L = [];
+  L.push(`# ${title}`, "");
+  L.push(`${w.counts(merged.length, failCount, unverified.length)}        ${duration(run.startedAt, run.endedAt ?? now, run.lang)} (${hm(run.startedAt)}~${run.endedAt ? hm(run.endedAt) : w.going})`, "");
+  L.push(w.state(run.status === "done" ? (held.length || skipped.length ? w.unfinishedHeld(held.length + skipped.length) : final?.failed ? w.unfinishedFinal : w.complete) : run.status === "running" ? w.going : run.status === "stopped" ? w.stopped(run.stopReason) : w.failed(run.error ?? "")), "");
+  L.push(w.table, "|---|---|---|---|---|");
+  const rest = tasks.filter((t) => !["held", "skipped"].includes(t.status));
+  const order = [...held, ...skipped, ...rest.filter((t) => t.unverified?.length), ...rest.filter((t) => !t.unverified?.length)];
+  for (const t of order) {
+    const pr = t.pr ? `[#${t.pr}](${url(`pull/${t.pr}`)})` : "";
+    const code = t.pr ? `[${w.filesChanged(t.files?.length ?? "?")}](${url(`pull/${t.pr}/files`)})` : "";
+    const what = t.status === "merged" ? t.summary ?? t.title : t.status === "held" ? w.held : t.status === "skipped" ? w.skipped : w.notYet;
+    L.push(`| ${STATUS[t.status] ?? t.status} | ${cell(`${t.id} ${t.title}`)} | ${cell(what)} | ${pr} | ${code} |`);
+  }
+  L.push("", w.problems, "");
+  const problems = [];
+  if (final?.failed) problems.push([w.finalFailed, [`${w.happened}${final.failed}`, ...(final.failedCheck ? [`${w.failedChecks}${checkLine(final.failedCheck)}`] : []), `${w.effect}${w.finalEffect}`, `${w.next}${w.finalNext}`]]);
+  for (const t of held) {
+    const rows = [`${w.happened}${t.heldReason}`, `${w.effect}${w.heldEffect(t.pr && `[#${t.pr}](${url(`pull/${t.pr}`)})`)}`];
+    if (t.blocks?.length) rows.push(`${w.blocked}${t.blocks.map((b) => cell(`${b.tool}${b.path ? ` ${b.path}` : ""}: ${b.reason}`)).join(" / ")}`);
+    if (t.leaderBlocked) rows.push(`${w.leader}${localOnly(t) ? w.securityLocal : cell(t.leaderBlocked)}`);
+    if (t.localBranch) rows.push(`${w.work}${w.onBranch(t.localBranch)}`);
+    if (t.uncommitted) rows.push(`${w.work}${w.uncommitted(t.uncommitted)}`);
+    if (t.attempts?.length) rows.push(`${w.tried}${t.attempts.map((a, i) => `${"①②③④⑤⑥⑦⑧⑨"[i] ?? i + 1} ${a}`).join(" ")}`);
+    rows.push(...checkLines(t).map((l) => `${w.failedChecks}${l}`));
+    const open = (t.findings ?? []).filter((f) => f.severity === "critical" && !f.closed);
+    for (const f of open) rows.push(`${w.code}${publicRepo && f.perspective === "security" ? w.securityLocal : `${cell(f.title)}${f.file ? ` (${f.file}${f.line ? `:${f.line}` : ""})` : ""}`}`);
+    if (t.unkept) rows.push(`${w.unkept}${w.unkeptWhat}`);
+    rows.push(`${w.next}${w.again(t.id)}`);
+    problems.push([w.notMerged(`${t.id} ${t.title}`), rows]);
+  }
+  for (const t of skipped) problems.push([w.skippedHead(`${t.id} ${t.title}`), [`${w.happened}${t.heldReason ?? w.dependsHeld}`]]);
+  if (run.unread) problems.push([w.unread, [`${w.happened}${w.unreadWhat}`, `${w.effect}${w.unreadEffect}`, `${w.next}${w.unreadNext}`]]);
+  if (run.restored?.length) problems.push([w.restored, [`${w.happened}${w.restoredWhat(run.restored.map((x) => cell(w.restoredNames[x] ?? x)).join(", "))}`, `${w.effect}${w.restoredEffect}`]]);
+  // Keyed by task id; the final check's own key is empty.
+  for (const [id, folders] of Object.entries(run.installCuts ?? {})) {
+    const t = tasks.find((x) => x.id === id);
+    problems.push([w.installCut(t ? `${t.id} ${t.title}` : w.final.replace(/^#+ /, "")), [`${w.happened}${w.installCutWhat(cell(folders.join(", ")))}`, `${w.effect}${w.installCutEffect}`, `${w.next}${w.installCutNext}`]]);
+  }
+  for (const { t, u } of unverified) problems.push([w.notChecked(`${t.id} ${t.title}`), [u]]);
+  if (!publicRepo) for (const x of final?.secret ?? []) problems.push([w.finalSecret, [x]]);
+  if (!problems.length) L.push(w.noProblems(Boolean(final)), "");
+  for (const [h, rows] of problems) L.push(`### ${h}`, ...rows.map((r) => `- ${r}`), "");
+  const minors = merged.flatMap((t) => (t.findings ?? []).filter((f) => f.severity !== "critical" && !f.fixedIn).map((f) => ({ t, f })));
+  if (minors.length) {
+    L.push(w.minors, "");
+    for (const { t, f } of minors) L.push(`- ${t.id}: ${publicRepo && f.perspective === "security" ? w.minorSecurity : `${cell(f.title)}${f.file ? ` (${f.file})` : ""}`}`);
+    L.push("");
+  }
+  const decisions = tasks.flatMap((t) => (t.decisions ?? []).map((d) => ({ t, d })));
+  if (decisions.length) {
+    L.push(w.decisions, "", w.decisionsNote, "");
+    for (const { t, d } of decisions) L.push(`- ${t.id}: ${cell(d.what)}${d.why ? w.because(cell(d.why)) : ""}`);
+    L.push("");
+  }
+  L.push(w.details, "");
+  for (const t of tasks.filter((x) => x.pr || x.status === "merged")) {
+    L.push(`<details><summary>${STATUS[t.status] ?? ""} ${cell(t.id)} ${cell(t.title)}${t.pr ? ` (#${t.pr})` : ""}</summary>`, "");
+    if (t.why) L.push(`${w.why}${t.why}`);
+    if (t.summary && !localOnly(t)) L.push(`${w.changed}${t.summary}`);
+    if (t.files?.length) {
+      L.push(w.files, "", w.filesTable, "  |---|---|---|");
+      const ref = t.mergeCommit ?? t.shas?.at(-1);
+      for (const f of t.files.slice(0, 40)) L.push(`  | ${cell(f.file)} | +${f.added ?? 0} −${f.removed ?? 0} | ${ref ? `[${w.see}](${url(`blob/${ref}/${f.file}`)}${f.from ? `#L${f.from}-L${f.to}` : ""})` : ""} |`);
+      if (t.files.length > 40) L.push(`  | ${w.moreFiles(t.files.length - 40)} | | [${w.all}](${url(`pull/${t.pr}/files`)}) |`);
+      L.push("");
+    }
+    if (t.decisions?.length) L.push(`${w.decided}${t.decisions.map((d) => `${cell(d.what)}${d.why ? w.because(cell(d.why)) : ""}`).join("; ")}`);
+    const crit = (t.findings ?? []).filter((f) => f.severity === "critical");
+    if (crit.length) L.push(`${w.fixed}${crit.map((f) => `${w.critical} ${publicRepo && f.perspective === "security" && !f.closed ? w.securityFinding : cell(f.title)}${f.fixedIn ? ` → [${w.fixCommit}](${url(`commit/${f.fixedIn}`)})` : f.closed ? w.closed : w.open}`).join("; ")}`);
+    L.push(w.checks(t.checks?.verify ?? "?", t.checks?.audit ?? "?", t.ci?.state ?? "?", t.round ?? 0, t.reviewers));
+    if (t.codexReplaced) L.push(w.codexReplaced(cell(t.codexReplaced)));
+    if (t.status === "merged") L.push(...checkLines(t).map((l) => `${w.failedBefore}${l}`));
+    if (t.status === "merged") L.push(w.tryIt(cell(t.title)), w.revert);
+    L.push("", "</details>", "");
+  }
+  L.push(w.final, "");
+  if (!final) L.push(finished ? w.noFinal : w.notYet);
+  else L.push(w.finalLine(final.verify === "VERIFIED" ? "✓" : "✗", final.verify, final.ci === "success" ? "✓" : "✗", final.failed ? "✗" : "✓", final.reviewers, final.criticals));
+  if (run.startMain) L.push("", `[${w.compare}](${url(`compare/${run.startMain}...main`)})`);
+  return { title, body: L.join("\n") };
+}
+
+// Writes the local copy and creates or edits the issue. Returns the issue URL (or null) and any problem.
+export function publish(root, run, opts) {
+  const w = textOf(run.lang).report;
+  const local = buildReport(run, { ...opts, publicRepo: false });
+  const dir = path.join(root, ".pmaster", "auto", dateOf(run.startedAt));
+  mkdirSync(dir, { recursive: true });
+  // intent 6: .pmaster/auto/<date>/report.md (a second run on the same day gets report-<id>.md beside it).
+  const name = existsSync(path.join(dir, "report.md")) && !readFileSync(path.join(dir, "report.md"), "utf8").includes(run.id) ? `report-${run.id}.md` : "report.md";
+  writeFileSync(path.join(dir, name), `${local.body}\n\n<!-- run ${run.id} -->\n`);
+  if (run.unread) return { url: run.issue }; // which issue is the run's comes from a run.json nobody could check
+  const shared = buildReport(run, opts);
+  let body = shared.body.length > ISSUE_LIMIT ? `${shared.body.slice(0, ISSUE_LIMIT)}\n\n${w.cut}` : shared.body;
+  const secret = secretProblem(body, {});
+  if (secret) body = `# ${shared.title}\n\n${w.secret(secret)}`;
+  const file = path.join(dir, `issue-${run.id}.md`);
+  writeFileSync(file, body);
+  if (!run.issueNumber) {
+    const r = gh(opts.origin ?? root, ["issue", "create", "--title", shared.title, "--body-file", file]);
+    if (!r.ok) return { url: null, problem: r.err };
+    run.issue = r.out.split("\n").pop();
+    run.issueNumber = Number(run.issue.match(/\/issues\/(\d+)/)?.[1]);
+    return { url: run.issue };
+  }
+  const r = gh(opts.origin ?? root, ["issue", "edit", String(run.issueNumber), "--title", shared.title, "--body-file", file]);
+  return { url: run.issue, problem: r.ok ? null : r.err };
+}
+
+// Why a run stopped or failed, in the runner's words; nothing for one that finished.
+export const whyEnded = (run) => (run.status === "stopped" ? run.stopReason : run.status === "failed" ? run.error : null);
+
+// Short summary for the Claude window (shown by the hook at the next prompt or session start).
+// lang: the project's setting, for a run without a language of its own.
+export function summary(run, lang) {
+  const w = textOf(run.lang ?? lang).report;
+  const tasks = run.tasks ?? [];
+  const n = (s) => tasks.filter((t) => t.status === s).length;
+  return [
+    w.summary(run.id, run.status === "done" ? (n("held") + n("skipped") || run.final?.failed ? w.unfinished : w.complete) : run.status),
+    w.summaryCounts(n("merged"), n("held"), n("skipped"), run.endedAt && duration(run.startedAt, run.endedAt, run.lang ?? lang)),
+    ...(whyEnded(run) ? [whyEnded(run)] : []),
+    run.issue ? w.link(run.issue) : w.noLink,
+  ].join("\n");
+}

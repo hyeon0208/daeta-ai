@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Blocks commits that add secrets. Turned on by: git config core.hooksPath .githooks
+root="$(git rev-parse --show-toplevel)"
+# agent-flow: .env files never go into a commit (".env.example" files are fine).
+envs="$(git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)\.env(\.[^/]*)?$' | grep -vE '\.example$')"
+# adopt-followup: files listed in committedEnvFiles (workflow.config.json) are committed on purpose, by a person only.
+# Claude Code sets CLAUDECODE for its commands, so the agent's commit is still refused (a slip guard, not a boundary).
+if [ -n "$envs" ] && [ -z "${CLAUDECODE:-}" ]; then
+  allowed="$(node "$root/scripts/lib/env-files.mjs" committed "$root")"
+  [ -n "$allowed" ] && envs="$(printf '%s\n' "$envs" | grep -vxF -f <(printf '%s\n' "$allowed"))"
+fi
+if [ -n "$envs" ]; then
+  echo "pre-commit: .env files are staged and must not be committed:" >&2
+  echo "$envs" | sed 's/^/  /' >&2
+  echo "Unstage them with: git restore --staged <file>" >&2
+  exit 1
+fi
+# oss-docs: personal paths and private names (pmaster only; new projects do not have the script).
+if [ -f "$root/scripts/check-private.mjs" ]; then node "$root/scripts/check-private.mjs" "$root" || exit 1; fi
+exec "$root/scripts/check-secrets" staged

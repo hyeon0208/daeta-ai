@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "workflow.schema.json",
+  "title": "pmaster workflow.config.json",
+  "description": "Add a key here and in docs/configuration.md together.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "maxIterations": {
+      "description": "How many times in a row the Stop hook may block a stop on a failed verify before it lets the agent stop and records why. Owner: verify-loop.",
+      "type": "integer",
+      "minimum": 1,
+      "default": 3
+    },
+    "maxSameFailure": {
+      "description": "How many times the same failure signature (check or acceptance id plus first error line, numbers removed) may repeat before the agent stops and records the attempts. Owner: agent-flow.",
+      "type": "integer",
+      "minimum": 1,
+      "default": 3
+    },
+    "git": {
+      "description": "How work reaches git: where it merges, whether a pull request is needed, and whether the AI may commit or push. A missing block behaves like fast. Change it with scripts/pmx-init --mode <fast|team|custom>. Owner: git-modes.",
+      "markdownDescription": "How work reaches git. Every task gets its own feature branch.\n\n- `fast` (default): feature branch → `main`, no pull request, the AI does not commit or push.\n- `team`: feature branch → `dev` through a pull request; `main` moves when a person releases.\n- `custom`: your own values.\n\nChange it with `scripts/pmx-init --mode <fast|team|custom>`. A missing block behaves like `fast`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "mergeInto",
+        "needPR",
+        "autoCommit",
+        "autoPush"
+      ],
+      "properties": {
+        "mode": {
+          "description": "Preset name: fast, team or custom. The four values below decide what happens; when they differ from the preset, check:config says it is custom.",
+          "type": "string",
+          "enum": [
+            "fast",
+            "team",
+            "custom"
+          ],
+          "default": "fast",
+          "markdownEnumDescriptions": [
+            "Solo: feature branch → main, no pull request, no AI commits or pushes.",
+            "Team (gitflow): feature branch → dev by pull request, no AI commits or pushes.",
+            "Your own values below."
+          ]
+        },
+        "mergeInto": {
+          "description": "The branch finished work is merged into: main, or dev (gitflow). Feature branches start from it. Merging is always a command a person runs, or a pull request a person merges.",
+          "type": "string",
+          "enum": [
+            "main",
+            "dev"
+          ],
+          "default": "main",
+          "markdownEnumDescriptions": [
+            "Work goes straight into main.",
+            "Work goes into dev; a person moves dev to main when releasing."
+          ]
+        },
+        "needPR": {
+          "description": "true: work reaches mergeInto only through a pull request a person merges (pmx-init --github also makes GitHub require one). false: a person merges the feature branch locally (git merge --ff-only) and pushes.",
+          "type": "boolean",
+          "default": false
+        },
+        "autoCommit": {
+          "description": "false: the AI never commits; after verify it shows the commit messages and commands for a person to run. true: the AI commits on the feature branch.",
+          "type": "boolean",
+          "default": false
+        },
+        "autoPush": {
+          "description": "true: the AI pushes the feature branch (and opens the pull request when needPR is true). false: it shows the push command. Never main or dev, and no effect while autoCommit is false.",
+          "type": "boolean",
+          "default": false
+        },
+        "autoMerge": {
+          "description": "true: autonomous work (/pmx-auto) may merge into main after its merge gate passes, and only while a person started it. false: no autonomous work. The AI never merges outside it. Change it with scripts/pmx-config auto. Owner: autonomous-work.",
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "auto": {
+      "description": "Autonomous work (/pmx-auto). parallel: how many tasks are made at the same time when they do not overlap (TASKS.md files, feature and depends); they are merged one by one either way. 1: one task after another. The start screen shows it, and a person can name another number for one run. Set 1 when tasks share something their folders do not keep apart, such as a fixed port. Owner: split-work-run.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "parallel": { "type": "integer", "minimum": 1, "maximum": 4, "default": 2 }
+      }
+    },
+    "sessions": {
+      "description": "Parallel work: whether a task opened with scripts/pmx-session open gets a new terminal session, and whether that window closes when claude ends. A missing block uses the defaults. Owner: parallel-sessions.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "newTerminal": {
+          "description": "true: pmx-session open starts claude in a new terminal session (tmux, Herdr, cmux). false, or a terminal it does not know: it prints the command to run.",
+          "type": "boolean",
+          "default": true
+        },
+        "closeWhenDone": {
+          "description": "false: the window stays when claude ends, since it may hold something important. true: it closes.",
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "design": {
+      "description": "Design step before a screen feature: ai (HTML page the agent writes) or none. pen is Not now. Owner: agent-flow.",
+      "type": "string",
+      "enum": [
+        "ai",
+        "none"
+      ],
+      "default": "ai"
+    },
+    "docsLanguage": {
+      "description": "Language of the project documents (PRODUCT.md, intent, progress, TASKS, PLAN). Owner: pmx-init.",
+      "type": "string",
+      "enum": [
+        "en",
+        "ko",
+        "zh"
+      ],
+      "default": "en"
+    },
+    "selfCorrect": {
+      "description": "Self-correct: when repeated mistakes become a check or a rule. threshold: distinct tasks of one root with the same failure signature before pmx-correct acts. userThreshold: times a user rule is said before it acts. autoApply: apply unprotected corrections directly (protected ones always wait for a person). Owner: self-correct.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "threshold": { "type": "integer", "minimum": 2, "default": 2 },
+        "userThreshold": { "type": "integer", "minimum": 1, "default": 1 },
+        "autoApply": { "type": "boolean", "default": true }
+      }
+    },
+    "crossReview": {
+      "description": "Cross review: other models give an independent opinion before a plan is approved and when code is reviewed; the main model decides each point. Off unless enabled is true; then the plan or change is sent to the reviewers after a secret scan. Keys live in the gitignored .env, never here. Change it with scripts/pmx-config cross-review. Owner: cross-review.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "reviewers"],
+      "properties": {
+        "enabled": { "type": "boolean", "default": false },
+        "reviewers": {
+          "description": "No upper limit. name: shown in the report. provider: gemini, openrouter, groq (OpenAI-compatible APIs), codex (local Codex CLI) or openai-compatible (needs baseUrl and keyEnv). model: required except for codex. keyEnv: the .env name of the key, ending in _API_KEY (default GEMINI_API_KEY, OPENROUTER_API_KEY, GROQ_API_KEY). baseUrl: https, or http to localhost.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "provider"],
+            "properties": {
+              "name": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "provider": { "type": "string", "enum": ["gemini", "openrouter", "groq", "codex", "openai-compatible"] },
+              "model": { "type": "string", "minLength": 1 },
+              "keyEnv": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*_API_KEY$" },
+              "baseUrl": { "type": "string", "pattern": "^(https://|http://(127\\.0\\.0\\.1|localhost)(:|/|$))" }
+            }
+          }
+        }
+      }
+    },
+    "verify": {
+      "description": "How scripts/verify runs the acceptance items. parallel: how many at once; leave it at 1 when items share something, such as a port, a database or a build folder. \"auto\": one per CPU core, at most 6. alone: items that run with no other item beside them, as feature/id or feature/*. Owner: verify-parallel.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "parallel": { "default": 1, "oneOf": [{ "type": "integer", "minimum": 1, "maximum": 16 }, { "type": "string", "enum": ["auto"] }] },
+        "alone": { "type": "array", "default": [], "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*/([a-z0-9][a-z0-9-]*|\\*)$" } }
+      }
+    },
+    "review": {
+      "description": "Reviews (pmx-review, scripts/review, and the autonomous runner). Owner: review-unify.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reviewers": {
+          "description": "How many reviewers when the person names no number at the start of /pmx-run or /pmx-auto. Not set: 1 reviewer, and for risky work (code that decides a merge, login, permissions, payment, secret values, the database) 2, or 3 when the change is large. Set: one number (fixed) or { min, max }, 1 to 5, min not above max (npm run check:config checks it), for risky work too; the size of the work picks the count inside it (tiny 1, small 2, normal 3, large 4, large with a screen 5, moved to the nearest end). Every perspective is always covered; fewer reviewers take more each.",
+          "oneOf": [
+            { "type": "integer", "minimum": 1, "maximum": 5 },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["min", "max"],
+              "properties": {
+                "min": { "type": "integer", "minimum": 1, "maximum": 5 },
+                "max": { "type": "integer", "minimum": 1, "maximum": 5 }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "adopted": {
+      "description": "true in a project connected with pmx-init --adopt. There only pmaster's own top-level scripts and scripts/lib/ are protected (the app's other scripts/ files stay editable), and scripts/verify runs the config and docs checks directly instead of through the root package.json. Written by pmx-init --adopt. Owner: adopt-root-package.",
+      "enum": [true]
+    },
+    "committedEnvFiles": {
+      "description": ".env files this project commits on purpose (for example .env.prod in a private repository), as paths from the project root. A person's commit of them passes the pre-commit hook and gitleaks (staged, range and history scans); a commit made from Claude Code (CLAUDECODE set) is refused, and the guard refuses commands that clear CLAUDECODE. The guard keeps the agent's Read, Grep, Edit and Write tools off every .env file and refuses git add of one by name; a Bash command that reads or writes one, or git add -A, is not stopped. Other .env files stay refused. Owner: adopt-followup.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(?!(.*/)?\\.{1,2}(/|$))(?!.*\\.example$)([^/]+/)*\\.env(\\.[^/]+)?$"
+      }
+    },
+    "checks": {
+      "description": "Project checks that replace the default backend-test, frontend-check and frontend-check-api. Each runs command in cwd when a changed path matches paths (a path ending in / matches that folder; otherwise the exact path), and always with --all. needs: commands that must exist; npm also needs node_modules in cwd. Written by pmx-init --adopt. Owner: pmx-adopt.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "cwd", "command", "paths"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "cwd": { "type": "string", "pattern": "^(?!/)(?!(.*/)?\\.\\.(/|$)).+$" },
+          "command": { "type": "string", "minLength": 1 },
+          "paths": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^(?!/)(?!(.*/)?\\.\\.(/|$)).+$" } },
+          "needs": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } }
+        }
+      }
+    },
+    "stack": {
+      "description": "Stack names used to pick the reference folder (docs/reference-code/<area>/<stack>). Must match the build files. Owner: agent-flow.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "backend": {
+          "type": "string"
+        },
+        "frontend": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
