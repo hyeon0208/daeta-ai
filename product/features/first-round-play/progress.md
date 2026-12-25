@@ -20,3 +20,4 @@
 - 2026-12-25 decision: 시계를 마이크로초로 읽는다 — PostgreSQL이 그만큼만 저장해 방금 준 시각과 다시 읽은 시각이 달라진다 (by 자율 작업)
 - 2026-12-25 self-correct: nothing due
 - 2026-12-25 확인 못 함: 매번 PostgreSQL에서 도는 동시에 누르는 시험 (손으로 한 번 확인, T-010)
+- 2026-12-25 구현 커밋 뒤 전체 확인: 기준 22개, 실패 확인 10개, 시험 72 → 130 → VERIFIED (human interventions: 0, none)
