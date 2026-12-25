@@ -16,4 +16,7 @@ interface JpaQuestionRepository : JpaRepository<QuestionEntity, UUID> {
     fun findAllByBranchIdOrderByAskedAtDesc(branchId: UUID, limit: Limit): List<QuestionEntity>
 
     fun findFirstByBranchIdAndAskerIdOrderByAskedAtDesc(branchId: UUID, askerId: UUID): QuestionEntity?
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    fun findFirstForUpdateByBranchIdAndAskerIdOrderByAskedAtDesc(branchId: UUID, askerId: UUID): QuestionEntity?
 }

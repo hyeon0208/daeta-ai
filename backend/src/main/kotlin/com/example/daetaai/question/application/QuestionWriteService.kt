@@ -26,7 +26,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
 /**
- * 질문 한 줄(질문하기는 지점 한 줄)을 잠근 뒤에 시각을 읽고 단계를 정한다. 잠금을 기다리는 동안 지난 시각도 지난 것으로 본다.
+ * 질문 한 줄(질문하기는 내 앞 질문과 지점)을 잠근 뒤에 시각을 읽고 단계를 정한다. 잠금을 기다리는 동안 지난 시각도 지난 것으로 본다.
  * 거절은 단계를 먼저 본다. 답이 나온 뒤에는 거절 코드로도 대타가 드러나지 않아야 한다.
  */
 @Service
@@ -44,6 +44,8 @@ class QuestionWriteService(
 
     fun askQuestion(inviteCode: String, authorization: String?, request: AskQuestionRequest): AskQuestionResponse {
         val me = branchMemberReadService.getMember(inviteCode, authorization)
+        // 24시간이 되는 순간 앞 질문에 대타가 서는 중이면, 섰는지 정해질 때까지 기다린다.
+        questionRepository.findFirstForUpdateByBranchIdAndAskerIdOrderByAskedAtDesc(me.branchId, me.id)
         val branch = branchRepository.findForUpdateByInviteCode(inviteCode) ?: throw BusinessException(ErrorCode.BRANCH_NOT_FOUND)
         val now = Instant.now(clock)
         if (branchMemberRepository.countByBranchId(branch.id) < BranchEntity.MIN_MEMBERS_TO_ASK) {

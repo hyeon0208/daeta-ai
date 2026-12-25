@@ -136,6 +136,19 @@ class AskQuestionTest : BaseQuestionTest() {
             }
         }
 
+        given("앞뒤에 공백이 있는 질문과 답은") {
+            val branch = branchOf(4)
+
+            then("공백을 빼고 남는다") {
+                val questionId = branch.ask(branch.asker, text = " \n주말에\n뭐 해? \n").read<String>("$.questionId")
+                branch.claim(branch.substitute, questionId).status shouldBe 200
+                branch.answer(branch.substitute, questionId, "\n 이불부터\n개. ").status shouldBe 200
+                val question = branch.question(branch.asker, questionId)
+                question.read<String>("$.text") shouldBe "주말에\n뭐 해?"
+                question.read<String>("$.answerText") shouldBe "이불부터\n개."
+            }
+        }
+
         given("한 사람이 동시에 다섯 번 올리면") {
             // 한 번으로는 우연히 차례대로 끝날 수 있어 여러 지점에서 되풀이한다.
             val rounds = List(10) {
