@@ -22,3 +22,4 @@
 - 2026-12-25 확인 못 함: 매번 PostgreSQL에서 도는 동시에 누르는 시험 (손으로 한 번 확인, T-010)
 - 2026-12-25 구현 커밋 뒤 전체 확인: 기준 22개, 실패 확인 10개, 시험 72 → 130 → VERIFIED (human interventions: 0, none)
 - 2026-12-25 고침: 로그 모으는 코드를 옮기며 `BranchLogTest`의 단언 2개가 사라져 audit-run이 실패했다. 기존 시험을 원래대로 되돌렸다. 같은 코드가 새 `ServerLogs`에도 있다
+- 2026-12-25 결정 기록 0006을 더한 최종 커밋: audit-run 통과, self-correct: nothing due → VERIFIED → VERIFIED (human interventions: 0, none)
