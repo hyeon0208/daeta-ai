@@ -20,9 +20,9 @@
 
 ## In Progress
 
-- [ ] T-003 [backend] 서버: 지점 열기와 링크로 들어오기 -> depends: T-002 -> files: backend/, frontend/src/shared/api/schema.d.ts, product/features/first-round-open/, docs/topics/, docs/adr/, docs/INDEX.md, TASKS.md -> verify: `product/features/first-round/criteria/T-003.json` 초안을 옮긴 `acceptance.json` (계획: `product/features/first-round/implementation.md`) -> feature: first-round-open -> skill: pmx-run -> commit: feat(be): 지점 열기와 들어오기
 
 ## Completed
 
+- [x] T-003 [backend] 서버: 지점 열기와 링크로 들어오기 -> depends: T-002 -> files: backend/, product/features/first-round/implementation.md, frontend/src/shared/api/schema.d.ts, product/features/first-round-open/, docs/topics/, docs/adr/, docs/INDEX.md, TASKS.md -> verify: `product/features/first-round/criteria/T-003.json` 초안을 고쳐 옮긴 `acceptance.json` (계획: `product/features/first-round/implementation.md`) -> feature: first-round-open -> skill: pmx-run -> commit: feat(be): 지점 열기와 들어오기
 - [x] T-002 [docs] 첫 기능 기획(`pmx-plan`) -> depends: T-001 -> files: product/features/first-round/, docs/adr/, docs/INDEX.md, TASKS.md -> verify: `scripts/verify` -> feature: first-round -> skill: pmx-plan -> commit: feat: 첫 기능 기획과 API 약속
 - [x] T-001 [docs] 제품 정책과 사용자 흐름 확정 -> verify: 사람이 `product/PRODUCT.md` 승인, 이어서 `pmx-fit`으로 전문가 가이드를 서비스에 맞춤 -> commit: feat: 제품 정책

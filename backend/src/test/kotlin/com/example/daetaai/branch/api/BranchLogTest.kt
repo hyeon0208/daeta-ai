@@ -41,7 +41,7 @@ class BranchLogTest : BaseControllerTest() {
                         .shouldRefuse(400, "INVALID_REQUEST")
                     calls.branch(inviteCode, "Bearer 비밀표").shouldRefuse(401, "MEMBER_REQUIRED")
                     failInDatabase(calls)
-                    secrets = listOf("비밀", "010-1234", inviteCode) + listOf(opened, joined).map { it.read<String>("$.memberToken") }
+                    secrets = listOf("비밀", DUPLICATE, "010-1234", inviteCode) + listOf(opened, joined).map { it.read<String>("$.memberToken") }
                 }
 
                 then("일어난 일과 거절 코드, 예상 못 한 실패가 남는다") {
@@ -77,8 +77,8 @@ class BranchLogTest : BaseControllerTest() {
         jdbcTemplate.execute("DELETE FROM branch_member")
         jdbcTemplate.execute("CREATE UNIQUE INDEX only_one_nickname ON branch_member (nickname)")
         try {
-            calls.open(nickname = "비밀중복").status shouldBe 201
-            calls.open(nickname = "비밀중복").shouldRefuse(500, "INTERNAL_ERROR")
+            calls.open(nickname = DUPLICATE).status shouldBe 201
+            calls.open(nickname = DUPLICATE).shouldRefuse(500, "INTERNAL_ERROR")
         } finally {
             jdbcTemplate.execute("DROP INDEX only_one_nickname")
         }
@@ -106,4 +106,9 @@ class BranchLogTest : BaseControllerTest() {
     private fun ILoggingEvent.fullText(): String =
         listOfNotNull(level, loggerName, formattedMessage, mdcPropertyMap, keyValuePairs, throwableProxy?.let(ThrowableProxyUtil::asString))
             .joinToString(" ")
+
+    private companion object {
+        // H2는 오류 문장의 한글을 코드 값으로 바꿔 적어서, 새는지 보려면 영문이어야 한다.
+        const val DUPLICATE = "secretdup"
+    }
 }

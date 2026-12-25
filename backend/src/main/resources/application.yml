@@ -13,3 +13,8 @@ spring:
 server:
   error:
     include-message: never
+
+logging:
+  level:
+    # 데이터베이스의 오류 문장에는 저장하려던 닉네임이 들어 있다. 오류의 종류와 위치는 GlobalExceptionHandler가 남긴다.
+    org.hibernate.orm.jdbc.error: "off"
