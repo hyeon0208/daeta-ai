@@ -14,3 +14,4 @@
 - 2026-12-25 사람이 확인할 말: 지점 branch, 지점장 owner, 구성원 member, 초대 코드 inviteCode, 대타 substitute, 부서 department, 맞히기 guess, 정체 공개 reveal. `product/GLOSSARY.md`는 고치지 않았다
 - 2026-12-25 approved: intent and acceptance (6 items) by 자율 작업
 - 2026-12-25 approved: implementation plan by 자율 작업
+- 2026-12-25 약속 파일, 비교기, 세 작업의 기준 초안, 결정 기록을 썼다 → 6개 실패 → 시험 통과 (human interventions: 0, none)

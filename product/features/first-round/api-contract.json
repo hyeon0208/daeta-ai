@@ -1,0 +1,635 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "첫 판 API 약속",
+    "version": "1",
+    "description": "서버(T-003, T-004)와 화면(T-005)이 함께 지키는 약속. 서버가 만든 backend/openapi.json이 이 약속과 다르면 contract.test.mjs가 실패한다. 약속을 바꿀 때는 이 파일부터 고친다. 필수가 아닌 필드는 값이 없을 때 null로 온다."
+  },
+  "x-error-codes": {
+    "INVALID_REQUEST": { "status": 400, "meaning": "빈 값, 글자 수 넘침, 없는 부서, 만 14세 미확인, 후보에 없는 사람을 고름" },
+    "PERSONAL_INFO_NOT_ALLOWED": { "status": 400, "meaning": "전화번호·이메일·주민등록번호 모양이 들어 있다. 저장하지 않는다" },
+    "MEMBER_REQUIRED": { "status": 401, "meaning": "구성원 표가 없거나 이 지점의 것이 아니다. 화면은 들어오기로 보낸다" },
+    "ASKER_ONLY": { "status": 403, "meaning": "질문한 사람만 먼저 공개할 수 있다" },
+    "ASKER_CANNOT_SUBSTITUTE": { "status": 403, "meaning": "질문한 사람은 대타가 될 수 없다" },
+    "BRANCH_NOT_FOUND": { "status": 404, "meaning": "그런 초대 코드가 없다" },
+    "QUESTION_NOT_FOUND": { "status": 404, "meaning": "이 지점에 그런 질문이 없다" },
+    "NICKNAME_TAKEN": { "status": 409, "meaning": "이 지점에 같은 닉네임이 있다" },
+    "BRANCH_FULL": { "status": 409, "meaning": "20명이 찼다" },
+    "NOT_ENOUGH_MEMBERS": { "status": 409, "meaning": "4명이 모이지 않았다" },
+    "OPEN_QUESTION_EXISTS": { "status": 409, "meaning": "내가 올린 질문이 아직 끝나지 않았다" },
+    "SEAT_TAKEN": { "status": 409, "meaning": "다른 사람이 먼저 대타가 되었다. 누구인지는 말하지 않는다" },
+    "SEAT_LOST": { "status": 409, "meaning": "10분이 지났거나 내가 대타가 아니다. 쓰던 글은 화면에 남긴다" },
+    "ALREADY_GUESSED": { "status": 409, "meaning": "한 번만 고를 수 있다. 대타의 고르는 척에도 같다" },
+    "STATUS_CHANGED": { "status": 409, "meaning": "질문이 이미 다른 단계다. 화면은 다시 읽는다" }
+  },
+  "x-limits": {
+    "minMembersToAsk": 4,
+    "maxMembers": 20,
+    "answerMinutes": 10,
+    "unansweredCloseHours": 24,
+    "openQuestionsPerAsker": 1,
+    "questionsInBranch": 50
+  },
+  "paths": {
+    "/api/v1/branches": {
+      "post": {
+        "operationId": "openBranch",
+        "summary": "지점을 연다",
+        "x-flow-step": "지점 열기",
+        "x-error-codes": [ "INVALID_REQUEST", "PERSONAL_INFO_NOT_ALLOWED" ],
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OpenBranchRequest" } } } },
+        "responses": {
+          "201": {
+            "description": "지점을 연다",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MembershipResponse" } } }
+          },
+          "default": {
+            "description": "거절. code는 x-error-codes 가운데 하나",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          }
+        }
+      }
+    },
+    "/api/v1/branches/{inviteCode}/invitation": {
+      "get": {
+        "operationId": "getInvitation",
+        "summary": "초대 링크로 온 사람이 지점 이름과 인원을 본다",
+        "x-flow-step": "들어오기",
+        "x-error-codes": [ "BRANCH_NOT_FOUND" ],
+        "parameters": [ { "name": "inviteCode", "in": "path", "required": true, "schema": { "type": "string" } } ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "초대 링크로 온 사람이 지점 이름과 인원을 본다",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/InvitationResponse" } } }
+          },
+          "default": {
+            "description": "거절. code는 x-error-codes 가운데 하나",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          }
+        }
+      }
+    },
+    "/api/v1/branches/{inviteCode}/members": {
+      "post": {
+        "operationId": "joinBranch",
+        "summary": "닉네임을 정하고 들어온다",
+        "x-flow-step": "들어오기",
+        "x-error-codes": [ "INVALID_REQUEST", "PERSONAL_INFO_NOT_ALLOWED", "BRANCH_NOT_FOUND", "NICKNAME_TAKEN", "BRANCH_FULL" ],
+        "parameters": [ { "name": "inviteCode", "in": "path", "required": true, "schema": { "type": "string" } } ],
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/JoinBranchRequest" } } } },
+        "responses": {
+          "201": {
+            "description": "닉네임을 정하고 들어온다",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MembershipResponse" } } }
+          },
+          "default": {
+            "description": "거절. code는 x-error-codes 가운데 하나",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          }
+        }
+      }
+    },
+    "/api/v1/branches/{inviteCode}": {
+      "get": {
+        "operationId": "getBranch",
+        "summary": "구성원, 점수, 질문 목록을 본다",
+        "x-flow-step": "들어오기",
+        "x-error-codes": [ "MEMBER_REQUIRED", "BRANCH_NOT_FOUND" ],
+        "parameters": [ { "name": "inviteCode", "in": "path", "required": true, "schema": { "type": "string" } } ],
+        "security": [ { "memberToken": [] } ],
+        "responses": {
+          "200": {
+            "description": "구성원, 점수, 질문 목록을 본다",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BranchResponse" } } }
+          },
+          "default": {
+            "description": "거절. code는 x-error-codes 가운데 하나",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          }
+        }
+      }
+    },
+    "/api/v1/branches/{inviteCode}/questions": {
+      "post": {
+        "operationId": "askQuestion",
+        "summary": "질문을 올린다",
+        "x-flow-step": "질문하기",
+        "x-error-codes": [
+          "INVALID_REQUEST",
+          "PERSONAL_INFO_NOT_ALLOWED",
+          "MEMBER_REQUIRED",
+          "BRANCH_NOT_FOUND",
+          "NOT_ENOUGH_MEMBERS",
+          "OPEN_QUESTION_EXISTS"
+        ],
+        "parameters": [ { "name": "inviteCode", "in": "path", "required": true, "schema": { "type": "string" } } ],
+        "security": [ { "memberToken": [] } ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AskQuestionRequest" } } } },
+        "responses": {
+          "201": {
+            "description": "질문을 올린다",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AskQuestionResponse" } } }
+          },
+          "default": {
+            "description": "거절. code는 x-error-codes 가운데 하나",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          }
+        }
+      }
+    },
+    "/api/v1/branches/{inviteCode}/questions/{questionId}": {
+      "get": {
+        "operationId": "getQuestion",
+        "summary": "질문 하나를 지금 단계대로 본다",
+        "x-flow-step": "맞히기",
+        "x-error-codes": [ "MEMBER_REQUIRED", "BRANCH_NOT_FOUND", "QUESTION_NOT_FOUND" ],
+        "parameters": [
+          { "name": "inviteCode", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "questionId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "security": [ { "memberToken": [] } ],
+        "responses": {
+          "200": {
+            "description": "질문 하나를 지금 단계대로 본다",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/QuestionResponse" },
+                "examples": {
+                  "waiting": {
+                    "summary": "대타를 기다리는 중, 질문하지 않은 구성원이 볼 때",
+                    "value": {
+                      "questionId": "00000000-0000-4000-8000-0000000000a1",
+                      "text": "주말에 뭐 하면 좋을까?",
+                      "department": "MOM_NAGGING",
+                      "revealDelay": "ONE_DAY",
+                      "askerNickname": "민지",
+                      "createdAt": "2026-12-25T12:00:00Z",
+                      "answerDueAt": null,
+                      "answerText": null,
+                      "revealDueAt": null,
+                      "candidates": [],
+                      "status": "WAITING",
+                      "viewer": {
+                        "asker": false,
+                        "canClaim": true,
+                        "writing": false,
+                        "canGuess": false,
+                        "guessedMemberId": null,
+                        "counted": true,
+                        "canReveal": false
+                      },
+                      "reveal": null
+                    }
+                  },
+                  "answeringSubstitute": {
+                    "summary": "쓰는 중, 대타(준호)가 볼 때",
+                    "value": {
+                      "questionId": "00000000-0000-4000-8000-0000000000a1",
+                      "text": "주말에 뭐 하면 좋을까?",
+                      "department": "MOM_NAGGING",
+                      "revealDelay": "ONE_DAY",
+                      "askerNickname": "민지",
+                      "createdAt": "2026-12-25T12:00:00Z",
+                      "answerDueAt": "2026-12-25T12:12:00Z",
+                      "answerText": null,
+                      "revealDueAt": null,
+                      "candidates": [],
+                      "status": "ANSWERING",
+                      "viewer": {
+                        "asker": false,
+                        "canClaim": false,
+                        "writing": true,
+                        "canGuess": false,
+                        "guessedMemberId": null,
+                        "counted": true,
+                        "canReveal": false
+                      },
+                      "reveal": null
+                    }
+                  },
+                  "answeringOther": {
+                    "summary": "쓰는 중, 다른 구성원(서연)이 볼 때",
+                    "value": {
+                      "questionId": "00000000-0000-4000-8000-0000000000a1",
+                      "text": "주말에 뭐 하면 좋을까?",
+                      "department": "MOM_NAGGING",
+                      "revealDelay": "ONE_DAY",
+                      "askerNickname": "민지",
+                      "createdAt": "2026-12-25T12:00:00Z",
+                      "answerDueAt": null,
+                      "answerText": null,
+                      "revealDueAt": null,
+                      "candidates": [],
+                      "status": "ANSWERING",
+                      "viewer": {
+                        "asker": false,
+                        "canClaim": false,
+                        "writing": false,
+                        "canGuess": false,
+                        "guessedMemberId": null,
+                        "counted": true,
+                        "canReveal": false
+                      },
+                      "reveal": null
+                    }
+                  },
+                  "guessingAsker": {
+                    "summary": "맞히는 중, 질문한 사람(민지)이 볼 때",
+                    "value": {
+                      "questionId": "00000000-0000-4000-8000-0000000000a1",
+                      "text": "주말에 뭐 하면 좋을까?",
+                      "department": "MOM_NAGGING",
+                      "revealDelay": "ONE_DAY",
+                      "askerNickname": "민지",
+                      "createdAt": "2026-12-25T12:00:00Z",
+                      "answerDueAt": null,
+                      "answerText": "주말이라고 늦잠 잘 생각부터 하지 말고 이불부터 개. 밥은 먹었니?",
+                      "revealDueAt": "2026-12-26T12:06:00Z",
+                      "candidates": [
+                        { "memberId": "00000000-0000-4000-8000-000000000002", "nickname": "준호" },
+                        { "memberId": "00000000-0000-4000-8000-000000000003", "nickname": "서연" },
+                        { "memberId": "00000000-0000-4000-8000-000000000004", "nickname": "도윤" }
+                      ],
+                      "status": "GUESSING",
+                      "viewer": {
+                        "asker": true,
+                        "canClaim": false,
+                        "writing": false,
+                        "canGuess": true,
+                        "guessedMemberId": null,
+                        "counted": true,
+                        "canReveal": true
+                      },
+                      "reveal": null
+                    }
+                  },
+                  "guessingSubstitute": {
+                    "summary": "맞히는 중, 대타(준호)가 볼 때. 다른 구성원과 모양이 같다",
+                    "value": {
+                      "questionId": "00000000-0000-4000-8000-0000000000a1",
+                      "text": "주말에 뭐 하면 좋을까?",
+                      "department": "MOM_NAGGING",
+                      "revealDelay": "ONE_DAY",
+                      "askerNickname": "민지",
+                      "createdAt": "2026-12-25T12:00:00Z",
+                      "answerDueAt": null,
+                      "answerText": "주말이라고 늦잠 잘 생각부터 하지 말고 이불부터 개. 밥은 먹었니?",
+                      "revealDueAt": "2026-12-26T12:06:00Z",
+                      "candidates": [
+                        { "memberId": "00000000-0000-4000-8000-000000000003", "nickname": "서연" },
+                        { "memberId": "00000000-0000-4000-8000-000000000004", "nickname": "도윤" }
+                      ],
+                      "status": "GUESSING",
+                      "viewer": {
+                        "asker": false,
+                        "canClaim": false,
+                        "writing": false,
+                        "canGuess": true,
+                        "guessedMemberId": null,
+                        "counted": true,
+                        "canReveal": false
+                      },
+                      "reveal": null
+                    }
+                  },
+                  "guessingOther": {
+                    "summary": "맞히는 중, 다른 구성원(서연)이 볼 때",
+                    "value": {
+                      "questionId": "00000000-0000-4000-8000-0000000000a1",
+                      "text": "주말에 뭐 하면 좋을까?",
+                      "department": "MOM_NAGGING",
+                      "revealDelay": "ONE_DAY",
+                      "askerNickname": "민지",
+                      "createdAt": "2026-12-25T12:00:00Z",
+                      "answerDueAt": null,
+                      "answerText": "주말이라고 늦잠 잘 생각부터 하지 말고 이불부터 개. 밥은 먹었니?",
+                      "revealDueAt": "2026-12-26T12:06:00Z",
+                      "candidates": [
+                        { "memberId": "00000000-0000-4000-8000-000000000002", "nickname": "준호" },
+                        { "memberId": "00000000-0000-4000-8000-000000000004", "nickname": "도윤" }
+                      ],
+                      "status": "GUESSING",
+                      "viewer": {
+                        "asker": false,
+                        "canClaim": false,
+                        "writing": false,
+                        "canGuess": true,
+                        "guessedMemberId": null,
+                        "counted": true,
+                        "canReveal": false
+                      },
+                      "reveal": null
+                    }
+                  },
+                  "revealed": {
+                    "summary": "공개됨, 맞힌 구성원(서연)이 볼 때",
+                    "value": {
+                      "questionId": "00000000-0000-4000-8000-0000000000a1",
+                      "text": "주말에 뭐 하면 좋을까?",
+                      "department": "MOM_NAGGING",
+                      "revealDelay": "ONE_DAY",
+                      "askerNickname": "민지",
+                      "createdAt": "2026-12-25T12:00:00Z",
+                      "answerDueAt": null,
+                      "answerText": "주말이라고 늦잠 잘 생각부터 하지 말고 이불부터 개. 밥은 먹었니?",
+                      "revealDueAt": null,
+                      "candidates": [],
+                      "status": "REVEALED",
+                      "viewer": {
+                        "asker": false,
+                        "canClaim": false,
+                        "writing": false,
+                        "canGuess": false,
+                        "guessedMemberId": "00000000-0000-4000-8000-000000000002",
+                        "counted": true,
+                        "canReveal": false
+                      },
+                      "reveal": {
+                        "substituteMemberId": "00000000-0000-4000-8000-000000000002",
+                        "substituteNickname": "준호",
+                        "correctNicknames": [ "서연" ],
+                        "fooledCount": 2,
+                        "myGuessCorrect": true,
+                        "revealedAt": "2026-12-25T13:00:00Z"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "거절. code는 x-error-codes 가운데 하나",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          }
+        }
+      }
+    },
+    "/api/v1/branches/{inviteCode}/questions/{questionId}/substitute": {
+      "post": {
+        "operationId": "claimSubstitute",
+        "summary": "대타 자리에 선다",
+        "description": "이미 내가 서 있으면 그대로 성공한다.",
+        "x-flow-step": "대타 서기",
+        "x-error-codes": [ "MEMBER_REQUIRED", "BRANCH_NOT_FOUND", "QUESTION_NOT_FOUND", "ASKER_CANNOT_SUBSTITUTE", "SEAT_TAKEN", "STATUS_CHANGED" ],
+        "parameters": [
+          { "name": "inviteCode", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "questionId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "security": [ { "memberToken": [] } ],
+        "responses": {
+          "200": {
+            "description": "대타 자리에 선다",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/QuestionResponse" } } }
+          },
+          "default": {
+            "description": "거절. code는 x-error-codes 가운데 하나",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          }
+        }
+      }
+    },
+    "/api/v1/branches/{inviteCode}/questions/{questionId}/answer": {
+      "post": {
+        "operationId": "submitAnswer",
+        "summary": "대타가 답을 낸다",
+        "x-flow-step": "대타 서기",
+        "x-error-codes": [
+          "INVALID_REQUEST",
+          "PERSONAL_INFO_NOT_ALLOWED",
+          "MEMBER_REQUIRED",
+          "BRANCH_NOT_FOUND",
+          "QUESTION_NOT_FOUND",
+          "SEAT_LOST",
+          "STATUS_CHANGED"
+        ],
+        "parameters": [
+          { "name": "inviteCode", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "questionId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "security": [ { "memberToken": [] } ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SubmitAnswerRequest" } } } },
+        "responses": {
+          "200": {
+            "description": "대타가 답을 낸다",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/QuestionResponse" } } }
+          },
+          "default": {
+            "description": "거절. code는 x-error-codes 가운데 하나",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          }
+        }
+      }
+    },
+    "/api/v1/branches/{inviteCode}/questions/{questionId}/guess": {
+      "post": {
+        "operationId": "submitGuess",
+        "summary": "대타가 누구였는지 한 번 고른다",
+        "description": "대타가 불러도 똑같이 성공하고, 점수와 '모두 골랐다'에는 넣지 않는다. 대타가 자리에 설 때 있던 구성원에서 대타를 뺀 모두가 고르면 응답이 바로 REVEALED다.",
+        "x-flow-step": "맞히기",
+        "x-error-codes": [ "INVALID_REQUEST", "MEMBER_REQUIRED", "BRANCH_NOT_FOUND", "QUESTION_NOT_FOUND", "ALREADY_GUESSED", "STATUS_CHANGED" ],
+        "parameters": [
+          { "name": "inviteCode", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "questionId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "security": [ { "memberToken": [] } ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GuessRequest" } } } },
+        "responses": {
+          "200": {
+            "description": "대타가 누구였는지 한 번 고른다",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/QuestionResponse" } } }
+          },
+          "default": {
+            "description": "거절. code는 x-error-codes 가운데 하나",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          }
+        }
+      }
+    },
+    "/api/v1/branches/{inviteCode}/questions/{questionId}/reveal": {
+      "post": {
+        "operationId": "revealSubstitute",
+        "summary": "질문한 사람이 먼저 공개한다",
+        "description": "이미 공개됐으면 그대로 성공한다.",
+        "x-flow-step": "정체 공개",
+        "x-error-codes": [ "MEMBER_REQUIRED", "BRANCH_NOT_FOUND", "QUESTION_NOT_FOUND", "ASKER_ONLY", "STATUS_CHANGED" ],
+        "parameters": [
+          { "name": "inviteCode", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "questionId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "security": [ { "memberToken": [] } ],
+        "responses": {
+          "200": {
+            "description": "질문한 사람이 먼저 공개한다",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/QuestionResponse" } } }
+          },
+          "default": {
+            "description": "거절. code는 x-error-codes 가운데 하나",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": { "memberToken": { "type": "http", "scheme": "bearer", "description": "들어올 때 받은 구성원 표. 화면 서버가 쿠키에서 꺼내 Authorization 머리말로 보낸다" } },
+    "schemas": {
+      "OpenBranchRequest": {
+        "type": "object",
+        "properties": {
+          "branchName": { "type": "string", "minLength": 1, "maxLength": 20 },
+          "nickname": { "type": "string", "minLength": 1, "maxLength": 10 },
+          "ageConfirmed": { "type": "boolean", "description": "만 14세 이상이라고 본인이 확인했다. true가 아니면 INVALID_REQUEST" }
+        },
+        "required": [ "branchName", "nickname", "ageConfirmed" ]
+      },
+      "JoinBranchRequest": {
+        "type": "object",
+        "properties": {
+          "nickname": { "type": "string", "minLength": 1, "maxLength": 10 },
+          "ageConfirmed": { "type": "boolean", "description": "만 14세 이상이라고 본인이 확인했다. true가 아니면 INVALID_REQUEST" }
+        },
+        "required": [ "nickname", "ageConfirmed" ]
+      },
+      "MembershipResponse": {
+        "type": "object",
+        "properties": {
+          "inviteCode": { "type": "string", "description": "초대 링크에 넣는 코드" },
+          "memberId": { "type": "string", "format": "uuid" },
+          "memberToken": { "type": "string", "description": "이 응답에서 한 번만 준다. 화면 서버가 HttpOnly 쿠키에 넣고 브라우저 코드에는 넘기지 않는다" }
+        },
+        "required": [ "inviteCode", "memberId", "memberToken" ]
+      },
+      "InvitationResponse": {
+        "type": "object",
+        "description": "구성원이 아닌 사람이 볼 수 있는 전부. 닉네임과 질문은 없다",
+        "properties": {
+          "branchName": { "type": "string" },
+          "memberCount": { "type": "integer" },
+          "full": { "type": "boolean", "description": "20명이 찼다" }
+        },
+        "required": [ "branchName", "memberCount", "full" ]
+      },
+      "BranchResponse": {
+        "type": "object",
+        "properties": {
+          "branchName": { "type": "string" },
+          "myMemberId": { "type": "string", "format": "uuid" },
+          "members": { "type": "array", "items": { "$ref": "#/components/schemas/MemberResponse" }, "description": "들어온 순서" },
+          "membersNeeded": { "type": "integer", "description": "질문하려면 더 필요한 사람 수. 4명 이상이면 0" },
+          "canAsk": { "type": "boolean", "description": "4명 이상이고, 내가 올린 끝나지 않은 질문이 없다" },
+          "questions": { "type": "array", "items": { "$ref": "#/components/schemas/QuestionSummaryResponse" }, "description": "최근 것부터 50개까지" }
+        },
+        "required": [ "branchName", "myMemberId", "members", "membersNeeded", "canAsk", "questions" ]
+      },
+      "MemberResponse": {
+        "type": "object",
+        "properties": {
+          "memberId": { "type": "string", "format": "uuid" },
+          "nickname": { "type": "string" },
+          "owner": { "type": "boolean", "description": "지점장" },
+          "score": { "type": "integer", "description": "공개된 판에서 얻은 점수. 공개 전 판은 넣지 않는다" }
+        },
+        "required": [ "memberId", "nickname", "owner", "score" ]
+      },
+      "QuestionSummaryResponse": {
+        "type": "object",
+        "properties": {
+          "questionId": { "type": "string", "format": "uuid" },
+          "text": { "type": "string" },
+          "department": { "$ref": "#/components/schemas/Department" },
+          "status": { "$ref": "#/components/schemas/QuestionStatus" },
+          "askerNickname": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": [ "questionId", "text", "department", "status", "askerNickname", "createdAt" ]
+      },
+      "AskQuestionRequest": {
+        "type": "object",
+        "properties": {
+          "text": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "department": { "$ref": "#/components/schemas/Department" },
+          "revealDelay": { "$ref": "#/components/schemas/RevealDelay" }
+        },
+        "required": [ "text", "department" ]
+      },
+      "AskQuestionResponse": { "type": "object", "properties": { "questionId": { "type": "string", "format": "uuid" } }, "required": [ "questionId" ] },
+      "SubmitAnswerRequest": { "type": "object", "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 1000 } }, "required": [ "text" ] },
+      "GuessRequest": { "type": "object", "properties": { "memberId": { "type": "string", "format": "uuid" } }, "required": [ "memberId" ] },
+      "QuestionResponse": {
+        "type": "object",
+        "description": "대타에 관한 정보는 reveal 안에만 있다. 고른 인원도 싣지 않는다: 대타가 골랐다고 말했는데 숫자가 그대로면 들킨다",
+        "properties": {
+          "questionId": { "type": "string", "format": "uuid" },
+          "text": { "type": "string" },
+          "department": { "$ref": "#/components/schemas/Department" },
+          "status": { "$ref": "#/components/schemas/QuestionStatus" },
+          "revealDelay": { "$ref": "#/components/schemas/RevealDelay" },
+          "askerNickname": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "answerDueAt": {
+            "type": [ "string", "null" ],
+            "format": "date-time",
+            "description": "답을 쓰는 중인 대타에게만. 자리가 풀리는 시각. 다른 사람에게 주면 대타가 선 시각을 거꾸로 알 수 있다"
+          },
+          "answerText": { "type": [ "string", "null" ], "description": "GUESSING과 REVEALED일 때만. 쓴 사람은 싣지 않는다" },
+          "revealDueAt": { "type": [ "string", "null" ], "format": "date-time", "description": "GUESSING일 때만. 늦어도 이때 공개된다" },
+          "candidates": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/CandidateResponse" },
+            "description": "GUESSING일 때만 채운다. 대타가 자리에 설 때 있던 구성원에서 질문한 사람과 나를 뺀 목록"
+          },
+          "viewer": { "$ref": "#/components/schemas/ViewerResponse" },
+          "reveal": { "anyOf": [ { "$ref": "#/components/schemas/RevealResponse" }, { "type": "null" } ], "description": "REVEALED일 때만. 그 전에는 null" }
+        },
+        "required": [ "questionId", "text", "department", "status", "revealDelay", "askerNickname", "createdAt", "candidates", "viewer" ]
+      },
+      "ViewerResponse": {
+        "type": "object",
+        "description": "이 응답을 부른 사람에 대한 것만",
+        "properties": {
+          "asker": { "type": "boolean", "description": "내가 질문한 사람이다" },
+          "canClaim": { "type": "boolean", "description": "대타 자리에 설 수 있다" },
+          "writing": { "type": "boolean", "description": "내가 지금 답을 쓰는 중이다. ANSWERING이 끝나면 대타에게도 false다" },
+          "canGuess": { "type": "boolean", "description": "아직 고르지 않았다. 대타에게도 true로 온다" },
+          "guessedMemberId": { "type": [ "string", "null" ], "format": "uuid", "description": "내가 고른 사람. 대타의 고르는 척도 그대로 돌려준다" },
+          "counted": { "type": "boolean", "description": "이 판이 내 점수와 '모두 골랐다'에 들어간다. 대타가 자리에 선 뒤 들어왔으면 false. 대타에게도 true로 온다" },
+          "canReveal": { "type": "boolean", "description": "질문한 사람이고 GUESSING이다" }
+        },
+        "required": [ "asker", "canClaim", "writing", "canGuess", "counted", "canReveal" ]
+      },
+      "CandidateResponse": {
+        "type": "object",
+        "properties": { "memberId": { "type": "string", "format": "uuid" }, "nickname": { "type": "string" } },
+        "required": [ "memberId", "nickname" ]
+      },
+      "RevealResponse": {
+        "type": "object",
+        "properties": {
+          "substituteMemberId": { "type": "string", "format": "uuid" },
+          "substituteNickname": { "type": "string" },
+          "correctNicknames": { "type": "array", "items": { "type": "string" }, "description": "맞힌 사람. counted인 사람만" },
+          "fooledCount": { "type": "integer", "description": "counted인 사람 가운데 틀리게 고른 수. 대타가 얻은 점수와 같다" },
+          "myGuessCorrect": { "type": [ "boolean", "null" ], "description": "내가 맞혔나. 고르지 않았거나 내가 대타였으면 null" },
+          "revealedAt": { "type": "string", "format": "date-time" }
+        },
+        "required": [ "substituteMemberId", "substituteNickname", "correctNicknames", "fooledCount", "revealedAt" ]
+      },
+      "Department": { "type": "string", "enum": [ "MOM_NAGGING", "BOSS", "DIALECT", "FORTUNE", "MEME" ], "description": "엄마 잔소리, 사장님 말투, 사투리, 운세, 밈" },
+      "RevealDelay": { "type": "string", "enum": [ "TEN_MINUTES", "ONE_HOUR", "ONE_DAY" ], "default": "ONE_DAY", "description": "답변 뒤 공개까지" },
+      "QuestionStatus": {
+        "type": "string",
+        "enum": [ "WAITING", "ANSWERING", "GUESSING", "REVEALED", "CLOSED" ],
+        "description": "대타 기다림, 대타가 쓰는 중, 맞히는 중, 정체 공개됨, 답 없이 닫힘"
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": { "code": { "type": "string" }, "message": { "type": "string" }, "traceId": { "type": "string" } },
+        "required": [ "code", "message", "traceId" ]
+      }
+    }
+  }
+}

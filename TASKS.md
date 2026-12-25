@@ -21,8 +21,7 @@
 
 ## In Progress
 
-- [ ] T-002 [docs] 첫 기능 기획(`pmx-plan`) -> depends: T-001 -> files: product/features/first-round/, docs/adr/, docs/INDEX.md, TASKS.md -> verify: `scripts/verify` -> feature: first-round -> skill: pmx-plan -> commit: feat: 첫 기능 기획과 API 약속
-
 ## Completed
 
+- [x] T-002 [docs] 첫 기능 기획(`pmx-plan`) -> depends: T-001 -> files: product/features/first-round/, docs/adr/, docs/INDEX.md, TASKS.md -> verify: `scripts/verify` -> feature: first-round -> skill: pmx-plan -> commit: feat: 첫 기능 기획과 API 약속
 - [x] T-001 [docs] 제품 정책과 사용자 흐름 확정 -> verify: 사람이 `product/PRODUCT.md` 승인, 이어서 `pmx-fit`으로 전문가 가이드를 서비스에 맞춤 -> commit: feat: 제품 정책

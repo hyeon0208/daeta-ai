@@ -1,0 +1,91 @@
+{
+  "feature": "first-round-screen",
+  "items": [
+    {
+      "id": "open-and-invite",
+      "description": "지점을 열고 초대 링크를 복사할 수 있다",
+      "steps": [
+        "첫 화면에서 지점 이름, 닉네임을 쓰고 만 14세 이상을 체크한다. 체크 전에는 열기를 누를 수 없다",
+        "openBranch가 성공하면 지점 화면에 초대 링크와 더 필요한 사람 수가 보인다",
+        "끝나면 정체가 반드시 공개된다는 안내와 이름·전화번호·주소·학교·계정을 쓰지 말라는 안내가 보인다"
+      ],
+      "verify": "cd frontend && npx --no-install vitest run src/features/branch/OpenBranchForm.test.tsx"
+    },
+    {
+      "id": "join-from-any-link",
+      "description": "지점 링크로 와도 질문 링크로 와도 닉네임만 정하면 그 자리로 들어간다",
+      "steps": [
+        "구성원이 아닌 사람이 질문 링크를 열면 getInvitation의 지점 이름과 들어오기 화면이 보인다. 질문 내용은 보이지 않는다",
+        "들어오기 전에 끝나면 정체가 반드시 공개된다는 안내, 이름·전화번호·주소·학교·계정을 쓰지 말라는 안내, 이 브라우저로만 이어진다는 안내가 보인다",
+        "joinBranch가 성공하면 열었던 질문이 보인다",
+        "NICKNAME_TAKEN, BRANCH_FULL, BRANCH_NOT_FOUND는 각각 다음에 할 일을 말한다"
+      ],
+      "verify": "cd frontend && npx --no-install vitest run src/features/branch/JoinBranchForm.test.tsx"
+    },
+    {
+      "id": "token-stays-on-server",
+      "description": "구성원 표가 브라우저 코드에 닿지 않는다",
+      "steps": [
+        "들어온 뒤 쿠키는 HttpOnly, SameSite=Lax이고 그 지점 주소에만 가며 30일 간다. 활동하면 다시 30일이 된다",
+        "Server Action의 반환값과 화면에 넘기는 값에 memberToken이 없다",
+        "API를 부를 때 Authorization 머리말로만 보낸다",
+        "화면 서버의 로그에 초대 코드, 구성원 표, 닉네임, 글이 남지 않는다"
+      ],
+      "verify": "cd frontend && npx --no-install vitest run src/features/branch/memberSession.test.ts"
+    },
+    {
+      "id": "ask-like-ai-chat",
+      "description": "AI 채팅처럼 생긴 입력창에서 질문하고 질문 링크를 받는다",
+      "steps": [
+        "부서 다섯 개 가운데 하나를 고르고 공개 시간은 24시간이 골라져 있다",
+        "canAsk가 false면 입력창 대신 이유가 보인다",
+        "askQuestion이 PERSONAL_INFO_NOT_ALLOWED나 연결 실패로 끝나도 쓰던 글이 남는다",
+        "성공하면 질문 링크를 복사할 수 있다"
+      ],
+      "verify": "cd frontend && npx --no-install vitest run src/features/question/AskQuestionForm.test.tsx"
+    },
+    {
+      "id": "substitute-writes",
+      "description": "대타가 되면 남은 시간을 보며 답을 쓰고, 놓쳐도 글을 잃지 않는다",
+      "steps": [
+        "WAITING에서 claimSubstitute를 누르면 답 쓰는 화면과 부서 말투 안내가 보인다",
+        "SEAT_TAKEN이면 대타가 정해졌다고만 말한다",
+        "submitAnswer가 SEAT_LOST면 쓰던 글이 남고 다시 설 수 있는지 보인다",
+        "다른 구성원에게는 AI가 쓰는 중인 모습만 보인다"
+      ],
+      "verify": "cd frontend && npx --no-install vitest run src/features/question/SubstituteSeat.test.tsx"
+    },
+    {
+      "id": "guess-screen-same-for-all",
+      "description": "답은 AI의 답변처럼 보이고, 대타도 다른 사람과 같은 맞히기 화면을 본다",
+      "steps": [
+        "약속의 guessingOther와 guessingSubstitute 예시로 그린 화면은 후보 이름만 다르다",
+        "answerText 옆에 쓴 사람을 짐작할 표시가 없다",
+        "늦게 들어와 counted가 false면 고르기 전에 이번 판은 점수가 없다고 알린다",
+        "submitGuess 뒤에는 고른 사람이 보이고 다시 고를 수 없다"
+      ],
+      "verify": "cd frontend && npx --no-install vitest run src/features/question/GuessPanel.test.tsx"
+    },
+    {
+      "id": "reveal-screen",
+      "description": "정체가 공개되면 AI 이름이 있던 자리에 친구의 닉네임이 드러난다",
+      "steps": [
+        "약속의 revealed 예시로 그리면 대타의 닉네임, 맞힌 사람, 내가 맞혔는지가 보인다",
+        "맞힌 사람이 없을 때와 아무도 고르지 않았을 때의 문구가 있다",
+        "질문한 사람에게만 GUESSING에서 revealSubstitute 버튼이 보인다"
+      ],
+      "verify": "cd frontend && npx --no-install vitest run src/features/question/RevealResult.test.tsx"
+    },
+    {
+      "id": "screens-stay-in-step",
+      "description": "다른 사람이 진행하면 내 화면도 따라간다",
+      "steps": [
+        "getBranch와 getQuestion을 화면이 보이는 동안 5초마다, 다시 보일 때는 바로 읽는다",
+        "보이지 않는 동안에는 읽지 않는다",
+        "읽는 중에도 쓰던 글과 고르던 것이 남는다",
+        "읽기가 실패하면 마지막 내용을 두고 연결이 끊겼다고 알린다"
+      ],
+      "verify": "cd frontend && npx --no-install vitest run src/features/question/useQuestionRefresh.test.tsx"
+    }
+  ]
+}
