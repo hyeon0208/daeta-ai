@@ -8,7 +8,6 @@
 
 ## Planned
 
-- [ ] T-004 [backend] 서버: 질문, 대타 서기, 답변, 맞히기, 정체 공개 -> depends: T-003 -> files: backend/, frontend/src/shared/api/schema.d.ts, product/features/first-round-play/, docs/topics/, docs/INDEX.md, TASKS.md -> verify: `product/features/first-round/criteria/T-004.json` 초안을 옮긴 `acceptance.json` (계획: `product/features/first-round/implementation.md`) -> feature: first-round-play -> skill: pmx-run -> commit: feat(be): 질문부터 정체 공개까지
 - [ ] T-005 [frontend] 화면: 지점 열기부터 정체 공개까지 AI 채팅 모양 화면 -> depends: T-004 -> files: frontend/, product/features/first-round-screen/, docs/topics/, docs/INDEX.md, TASKS.md -> verify: `product/features/first-round/criteria/T-005.json` 초안을 옮긴 `acceptance.json` (계획: `product/features/first-round/implementation.md`) -> feature: first-round-screen -> skill: pmx-run -> commit: feat(fe): 첫 판 화면
 - [ ] T-006 [backend] 지인 시험 전: 신고하면 가리기, 지점장의 글 삭제와 내보내기 -> depends: T-005 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat: 신고와 내보내기
 - [ ] T-007 [backend] 지인 시험 전: 위기 표현이 보이면 상담 창구 안내 -> depends: T-005 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat: 상담 창구 안내
@@ -19,6 +18,8 @@
 - [ ] T-012 [frontend] 외부 공개 전: 닉네임을 숨긴 결과 카드 저장과 공유 -> depends: T-005 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat(fe): 결과 카드
 
 ## In Progress
+
+- [ ] T-004 [backend] 서버: 질문, 대타 서기, 답변, 맞히기, 정체 공개 -> depends: T-003 -> files: backend/, frontend/src/shared/api/schema.d.ts, product/features/first-round/implementation.md, product/features/first-round-play/, docs/topics/, docs/adr/, docs/INDEX.md, TASKS.md -> verify: `product/features/first-round/criteria/T-004.json` 초안을 옮긴 `acceptance.json` (계획: `product/features/first-round/implementation.md`) -> feature: first-round-play -> skill: pmx-run -> commit: feat(be): 질문부터 정체 공개까지
 
 ## Completed
 
