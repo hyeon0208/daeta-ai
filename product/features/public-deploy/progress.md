@@ -13,3 +13,7 @@
 - 2026-12-26 approved: implementation plan by hyeonjun
 - 2026-12-26 iteration 1: 시험 네 개가 실패하는 것을 보고 커밋한 뒤 구현. 화면 시험 229개, 서버 시험, `npm run check` 통과
 - 2026-12-26 손 확인: 만든 이미지를 CPU 1개, 2GB로 띄워 암호화를 켠 새 PostgreSQL 18에 붙임. 표 세 개 적용, 연결 5개 모두 TLS 1.3, 80번에서 답함, API 문서 주소는 404. 깨는 시간 2.9~4.2초 (네 번)
+- 2026-12-26 손 확인: 나쁜 글을 가리는 SQL을 돌리면 다음 사람 화면에 바로 "(지운 문장)"이 나온다
+- 2026-12-26 review: code 2 reviewers, 13 findings, 9 accepted (`cross-review.md`)
+- 2026-12-26 iteration 2: 검토에서 나온 것을 고침. 이미지를 다시 만들어 깨는 시간 2.3~3.0초 (네 번), `npm run check`와 서버 시험 통과
+- 2026-12-26 self-correct: nothing due

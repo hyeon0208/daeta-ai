@@ -8,7 +8,7 @@ export class ApiError extends Error {
 }
 
 // Server Components call the API directly, so the base URL is a server-only variable (no NEXT_PUBLIC_ prefix).
-export const baseUrl = () => process.env.API_BASE_URL ?? 'http://localhost:8080'
+export const baseUrl = () => (process.env.API_BASE_URL ?? 'http://localhost:8080').replace(/\/$/, '')
 
 export async function getJson<T>(path: string): Promise<T> {
   const response = await fetch(`${baseUrl()}${path}`)

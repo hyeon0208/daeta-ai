@@ -27,11 +27,14 @@ flowchart LR
 | `PGHOST_UNPOOLED`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` | Neon을 연결하면 Vercel이 넣는다. Production에만 연결하고 이름 앞에 아무것도 붙이지 않는다 |
 | `API_BASE_URL` | `vercel.json`의 `bindings`가 넣는다 |
 
-값이 빠지면 서버가 뜨지 않는다. Vercel의 로그에 빠진 이름이 나온다.
+값이 빠지면 서버가 뜨지 않는다. 로그에는 이렇게 보인다.
+
+- `SPRING_PROFILES_ACTIVE`가 없으면 `localhost:5432`에 붙지 못했다고 나온다.
+- `PGPASSWORD`나 `PGUSER`가 없으면 `password authentication failed`로 나온다. 빠진 이름은 나오지 않는다.
 
 ## 잠든 서버
 
-아무도 오지 않으면 서버와 데이터베이스가 5분 뒤 잠든다. 이미지를 만들 때 서버를 한 번 띄워 배운 것을 `app.aot`에 담아, CPU 1개와 2GB에서 깨는 시간이 17초에서 3~4초로 줄었다(2026-12-26, 이 컴퓨터). `backend/Dockerfile`의 만드는 줄과 `ENTRYPOINT`의 JVM 설정이 다르면 이 파일을 쓰지 않는다. 화면 서버는 25초까지 기다린다.
+아무도 오지 않으면 서버와 데이터베이스가 5분 뒤 잠든다. 이미지를 만들 때 서버를 한 번 띄워 배운 것을 `app.aot`에 담아, CPU 1개와 2GB에서 깨는 시간이 17초에서 3~4초로 줄었다(2026-12-26, 이 컴퓨터). JVM이 이 파일을 쓸 수 없으면 이미지를 만들 때 실패한다. `scripts/dev-up`으로 띄우면 디버거 때문에 이 파일을 쓰지 않는다는 `[error][aot]` 줄이 나오지만 서버는 정상으로 뜬다. 화면 서버는 25초까지 기다린다.
 
 ## 나쁜 글 가리기
 

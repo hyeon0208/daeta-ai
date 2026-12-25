@@ -15,7 +15,7 @@ export async function callApi<T>(
 ): Promise<ApiResult<T>> {
   let response: Response
   try {
-    response = await fetch(`${baseUrl().replace(/\/$/, '')}/api/v1${path}`, {
+    response = await fetch(`${baseUrl()}/api/v1${path}`, {
       method,
       headers: {
         ...(token && { authorization: `Bearer ${token}` }),

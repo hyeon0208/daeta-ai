@@ -34,7 +34,7 @@ class VercelSettingsTest : BehaviorSpec() {
 
         given("빠진 값") {
             NEON.keys.forEach { missing ->
-                then("${missing}이 없으면 다른 곳에 붙지 않고 실패한다") {
+                then("${missing}이 없으면 다른 값으로 메우지 않는다") {
                     val settings = settings(NEON - missing)
 
                     shouldThrow<IllegalArgumentException> {
