@@ -1,0 +1,13 @@
+# public-deploy 진행 기록
+
+- 2026-12-26 task: T-010
+- 2026-12-26 reviewers: default (by hyeonjun)
+- 2026-12-26 risky: 비밀값, 데이터베이스, 공개 배포
+- 2026-12-26 인터뷰 생략: 누가, 왜, 무엇이 성공인지 대화에서 정했다 ("버셀 배포까지 쭉", "바로 공개하자")
+- 2026-12-26 시험: CPU 1개, 메모리 2GB에서 서버가 깨는 시간. 지금 이미지 16.9초, 가벼운 JVM 설정 9.5초, AOT 캐시 3.6~3.9초 (세 번)
+- 2026-12-26 review: plan 2 reviewers, 21 findings, 겹치는 것 포함 (`cross-review.md`대로 고침, 세 가지는 사람에게)
+- 2026-12-26 approved: intent and acceptance (4 items) by hyeonjun
+- 2026-12-26 approval: 되돌리기 어려운 결정, 데이터베이스를 Neon 싱가포르에
+- 2026-12-26 approval: Vercel의 Beta 기능(여러 서비스, 컨테이너)을 쓴다
+- 2026-12-26 approval: 공개하면 바로 널리 알린다. 나쁜 글은 하루 한 번보다 자주 직접 살핀다
+- 2026-12-26 approved: implementation plan by hyeonjun

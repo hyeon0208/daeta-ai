@@ -1,0 +1,44 @@
+{
+  "feature": "public-deploy",
+  "items": [
+    {
+      "id": "only-screens-are-public",
+      "description": "Vercel 설정은 화면과 서버를 함께 올리되 공개 주소는 모두 화면으로 보내고, main만 배포한다",
+      "steps": [
+        "모든 공개 주소가 frontend로 가고 backend로 가는 규칙이 없는지 본다",
+        "frontend에 API_BASE_URL로 backend가 이어지고 위치가 싱가포르인지 본다",
+        "main은 배포하고 feat/x 같은 다른 브랜치는 배포하지 않는지 본다",
+        "예전 놀이 주소 /b/...가 첫 화면으로 가는지 본다"
+      ],
+      "verify": "cd frontend && npx --no-install vitest run vercel.test.ts"
+    },
+    {
+      "id": "vercel-server-settings",
+      "description": "서버의 vercel 설정은 Neon이 넣어 주는 값으로 암호화해 직접 붙고, 80번 포트에서 듣고, API 문서 화면을 끄고, 값이 빠지면 뜨지 않는다",
+      "steps": [
+        "주소에 sslmode=require가 있고 모아 쓰는 주소가 아닌지 본다",
+        "포트, 연결 수, API 문서 화면을 본다",
+        "값을 하나 빼면 실패하는지 본다"
+      ],
+      "verify": "cd backend && ./gradlew test --no-daemon --tests '*VercelSettingsTest'"
+    },
+    {
+      "id": "waits-for-a-waking-server",
+      "description": "화면 서버는 서버가 깨는 동안 25초까지 기다리고, 이어지는 주소 끝에 빗금이 있어도 바르게 부른다",
+      "steps": [
+        "기다리는 한도가 25초인지 본다",
+        "주소 끝에 빗금을 붙여 부르면 빗금이 겹치지 않는지 본다"
+      ],
+      "verify": "cd frontend && npx --no-install vitest run src/shared/api/wakingServer.test.ts"
+    },
+    {
+      "id": "says-sentence-stays",
+      "description": "쓰기 전에 보탠 문장이 소설에 계속 실린다고 알린다",
+      "steps": [
+        "쓰기 화면을 연다",
+        "\"보탠 문장은 이 소설에 계속 실려요.\"가 보이는지 본다"
+      ],
+      "verify": "cd frontend && npx --no-install vitest run src/features/novel/WriteNotice.test.tsx"
+    }
+  ]
+}
