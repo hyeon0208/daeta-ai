@@ -45,7 +45,7 @@ stateDiagram-v2
 
 ## 점수
 
-- 공개된 질문(`reveal_at <= 지금`) 전부에서 읽을 때마다 데이터베이스가 더한다(`JpaGuessRepository`). 목록에 보이는 50개와 상관없다.
+- 공개된 질문(`reveal_at <= 지금`) 전부에서 읽을 때마다 데이터베이스가 더한다(`JpaGuessRepository`). 목록에 보이는 50개와 상관없다. 왜: `docs/adr/0006-guess-table-and-summed-scores.md`
 - 대타가 자리에 선 뒤 들어온 사람과 대타 자신이 고른 것은 뺀다. 같은 조건이 `QuestionEntity.countsGuessOf`에도 있으니 함께 바꾼다.
 - 질문을 지우면 그 점수도 없어진다. 응답은 질문한 사람과 대타가 구성원 목록에 있다고 본다. 내보내기(T-006)와 삭제(T-009)를 만들 때 정한다.
 
