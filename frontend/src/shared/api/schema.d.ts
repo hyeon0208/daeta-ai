@@ -4,6 +4,74 @@
  */
 
 export interface paths {
+    "/api/v1/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 지점을 연다 */
+        post: operations["openBranch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/branches/{inviteCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 구성원, 점수, 질문 목록을 본다 */
+        get: operations["getBranch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/branches/{inviteCode}/invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 초대 링크로 온 사람이 지점 이름과 인원을 본다 */
+        get: operations["getInvitation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/branches/{inviteCode}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 닉네임을 정하고 들어온다 */
+        post: operations["joinBranch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -25,8 +93,59 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        BranchResponse: {
+            branchName: string;
+            canAsk: boolean;
+            members: components["schemas"]["MemberResponse"][];
+            /** Format: int32 */
+            membersNeeded: number;
+            /** Format: uuid */
+            myMemberId: string;
+            questions: components["schemas"]["QuestionSummaryResponse"][];
+        };
         HealthResponse: {
             status: string;
+        };
+        InvitationResponse: {
+            branchName: string;
+            full: boolean;
+            /** Format: int32 */
+            memberCount: number;
+        };
+        JoinBranchRequest: {
+            ageConfirmed: boolean;
+            nickname: string;
+        };
+        MemberResponse: {
+            /** Format: uuid */
+            memberId: string;
+            nickname: string;
+            owner: boolean;
+            /** Format: int32 */
+            score: number;
+        };
+        MembershipResponse: {
+            inviteCode: string;
+            /** Format: uuid */
+            memberId: string;
+            memberToken: string;
+        };
+        OpenBranchRequest: {
+            ageConfirmed: boolean;
+            branchName: string;
+            nickname: string;
+        };
+        QuestionSummaryResponse: {
+            askerNickname: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @enum {string} */
+            department: "MOM_NAGGING" | "BOSS" | "DIALECT" | "FORTUNE" | "MEME";
+            /** Format: uuid */
+            questionId: string;
+            /** @enum {string} */
+            status: "WAITING" | "ANSWERING" | "GUESSING" | "REVEALED" | "CLOSED";
+            text: string;
         };
     };
     responses: never;
@@ -37,6 +156,100 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    openBranch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenBranchRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipResponse"];
+                };
+            };
+        };
+    };
+    getBranch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inviteCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchResponse"];
+                };
+            };
+        };
+    };
+    getInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inviteCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationResponse"];
+                };
+            };
+        };
+    };
+    joinBranch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inviteCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinBranchRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipResponse"];
+                };
+            };
+        };
+    };
     health: {
         parameters: {
             query?: never;

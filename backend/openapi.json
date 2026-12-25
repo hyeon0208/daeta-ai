@@ -1,6 +1,38 @@
 {
   "components" : {
     "schemas" : {
+      "BranchResponse" : {
+        "properties" : {
+          "branchName" : {
+            "type" : "string"
+          },
+          "canAsk" : {
+            "type" : "boolean"
+          },
+          "members" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MemberResponse"
+            },
+            "type" : "array"
+          },
+          "membersNeeded" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "myMemberId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "questions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/QuestionSummaryResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "branchName", "canAsk", "members", "membersNeeded", "myMemberId", "questions" ],
+        "type" : "object"
+      },
       "HealthResponse" : {
         "properties" : {
           "status" : {
@@ -9,6 +41,125 @@
         },
         "required" : [ "status" ],
         "type" : "object"
+      },
+      "InvitationResponse" : {
+        "properties" : {
+          "branchName" : {
+            "type" : "string"
+          },
+          "full" : {
+            "type" : "boolean"
+          },
+          "memberCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "branchName", "full", "memberCount" ],
+        "type" : "object"
+      },
+      "JoinBranchRequest" : {
+        "properties" : {
+          "ageConfirmed" : {
+            "type" : "boolean"
+          },
+          "nickname" : {
+            "maxLength" : 10,
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "ageConfirmed", "nickname" ],
+        "type" : "object"
+      },
+      "MemberResponse" : {
+        "properties" : {
+          "memberId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "nickname" : {
+            "type" : "string"
+          },
+          "owner" : {
+            "type" : "boolean"
+          },
+          "score" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "memberId", "nickname", "owner", "score" ],
+        "type" : "object"
+      },
+      "MembershipResponse" : {
+        "properties" : {
+          "inviteCode" : {
+            "type" : "string"
+          },
+          "memberId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "memberToken" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "inviteCode", "memberId", "memberToken" ],
+        "type" : "object"
+      },
+      "OpenBranchRequest" : {
+        "properties" : {
+          "ageConfirmed" : {
+            "type" : "boolean"
+          },
+          "branchName" : {
+            "maxLength" : 20,
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "nickname" : {
+            "maxLength" : 10,
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "ageConfirmed", "branchName", "nickname" ],
+        "type" : "object"
+      },
+      "QuestionSummaryResponse" : {
+        "properties" : {
+          "askerNickname" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "department" : {
+            "enum" : [ "MOM_NAGGING", "BOSS", "DIALECT", "FORTUNE", "MEME" ],
+            "type" : "string"
+          },
+          "questionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "WAITING", "ANSWERING", "GUESSING", "REVEALED", "CLOSED" ],
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "askerNickname", "createdAt", "department", "questionId", "status", "text" ],
+        "type" : "object"
+      }
+    },
+    "securitySchemes" : {
+      "memberToken" : {
+        "scheme" : "bearer",
+        "type" : "http"
       }
     }
   },
@@ -18,6 +169,129 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/api/v1/branches" : {
+      "post" : {
+        "operationId" : "openBranch",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OpenBranchRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MembershipResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "지점을 연다",
+        "tags" : [ "Branch" ]
+      }
+    },
+    "/api/v1/branches/{inviteCode}" : {
+      "get" : {
+        "operationId" : "getBranch",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "inviteCode",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BranchResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "memberToken" : [ ]
+        } ],
+        "summary" : "구성원, 점수, 질문 목록을 본다",
+        "tags" : [ "Branch" ]
+      }
+    },
+    "/api/v1/branches/{inviteCode}/invitation" : {
+      "get" : {
+        "operationId" : "getInvitation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "inviteCode",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvitationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "초대 링크로 온 사람이 지점 이름과 인원을 본다",
+        "tags" : [ "Branch" ]
+      }
+    },
+    "/api/v1/branches/{inviteCode}/members" : {
+      "post" : {
+        "operationId" : "joinBranch",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "inviteCode",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/JoinBranchRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MembershipResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "닉네임을 정하고 들어온다",
+        "tags" : [ "Branch" ]
+      }
+    },
     "/api/v1/health" : {
       "get" : {
         "operationId" : "health",

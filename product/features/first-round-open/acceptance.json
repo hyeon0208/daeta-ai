@@ -1,0 +1,73 @@
+{
+  "feature": "first-round-open",
+  "items": [
+    {
+      "id": "open-branch",
+      "description": "지점 이름과 닉네임으로 지점을 열면 연 사람이 지점장이 되고 초대 코드와 구성원 표를 받는다",
+      "steps": [
+        "openBranch를 지점 이름, 닉네임, ageConfirmed true로 부른다",
+        "201과 inviteCode, memberId, memberToken이 온다",
+        "그 표로 getBranch를 부르면 나 혼자 있고 owner가 true, membersNeeded가 3, canAsk가 false다"
+      ],
+      "verify": "cd backend && ./gradlew test --no-daemon --tests 'com.example.daetaai.branch.api.OpenBranchTest'"
+    },
+    {
+      "id": "join-by-link",
+      "description": "링크로 온 사람은 지점 이름과 인원만 보고, 닉네임을 정하면 바로 구성원이 된다",
+      "steps": [
+        "표 없이 getInvitation을 부르면 지점 이름과 인원, full만 있고 닉네임은 없다",
+        "joinBranch를 부르면 201과 새 구성원 표가 온다",
+        "네 번째 사람이 들어오면 getBranch의 membersNeeded가 0이고 canAsk가 true다"
+      ],
+      "verify": "cd backend && ./gradlew test --no-daemon --tests 'com.example.daetaai.branch.api.JoinBranchTest'"
+    },
+    {
+      "id": "join-refusals",
+      "description": "들어올 수 없는 경우를 이유와 함께 거절하고 아무것도 저장하지 않는다",
+      "steps": [
+        "앞뒤 공백, 대소문자, 전각 글자, 보이지 않는 글자만 다른 닉네임은 NICKNAME_TAKEN",
+        "같은 닉네임으로 다섯 명이 동시에 joinBranch를 부르면 한 명만 성공하고 넷은 NICKNAME_TAKEN이다",
+        "ageConfirmed가 false거나 없음, 빈 닉네임, 보이지 않는 글자뿐인 닉네임, 11자 닉네임, 줄바꿈이 든 이름, 읽을 수 없는 본문은 INVALID_REQUEST",
+        "openBranch와 joinBranch의 전화번호, 이메일, 주민등록번호 모양이 든 지점 이름과 닉네임은 PERSONAL_INFO_NOT_ALLOWED. 글자 수를 넘겨도, 전각 숫자로 써도 같다",
+        "날짜, 짧은 숫자, 1588-1234 같은 대표 번호는 막지 않는다",
+        "joinBranch의 없는 초대 코드는 BRANCH_NOT_FOUND",
+        "거절 뒤 인원이 그대로다"
+      ],
+      "verify": "cd backend && ./gradlew test --no-daemon --tests 'com.example.daetaai.branch.api.JoinBranchRefusalTest'"
+    },
+    {
+      "id": "member-limit-race",
+      "description": "동시에 들어와도 한 지점은 20명을 넘지 않는다",
+      "steps": [
+        "19명인 지점에 다섯 명이 동시에 joinBranch를 부른다",
+        "한 명만 성공하고 넷은 BRANCH_FULL이다",
+        "getInvitation의 인원은 20이고 full이 true다",
+        "다 찬 지점에 이미 있는 닉네임으로 들어오면 BRANCH_FULL이다"
+      ],
+      "verify": "cd backend && ./gradlew test --no-daemon --tests 'com.example.daetaai.branch.application.BranchMemberLimitTest'"
+    },
+    {
+      "id": "members-only",
+      "description": "지점 내용은 그 지점의 구성원만 본다",
+      "steps": [
+        "표 없이, 틀린 표로, 다른 지점의 표로 getBranch를 부르면 모두 MEMBER_REQUIRED다",
+        "없는 초대 코드로 getBranch를 부르면 BRANCH_NOT_FOUND다",
+        "응답에 지점 이름과 닉네임이 없다",
+        "데이터베이스에는 표의 원래 값이 아니라 해시만 있다"
+      ],
+      "verify": "cd backend && ./gradlew test --no-daemon --tests 'com.example.daetaai.branch.api.BranchAccessTest'"
+    },
+    {
+      "id": "logs-without-personal-data",
+      "description": "로그에 닉네임, 지점 이름, 구성원 표, 초대 코드가 남지 않는다",
+      "steps": [
+        "운영과 같은 로그 수준에서 로그 전체를 모은다",
+        "지점을 열고, 들어오고, 거절되는 요청을 보낸다",
+        "데이터베이스가 닉네임이 든 오류를 내는 예상 못 한 실패를 일으키면 500과 error 로그가 남는다",
+        "초대 코드가 든 없는 주소는 404, 틀린 방식은 405로 답하고 error 로그가 없다",
+        "모은 로그 어디에도 보낸 닉네임, 지점 이름, 받은 표, 초대 코드가 없다"
+      ],
+      "verify": "cd backend && ./gradlew test --no-daemon --tests 'com.example.daetaai.branch.api.BranchLogTest'"
+    }
+  ]
+}

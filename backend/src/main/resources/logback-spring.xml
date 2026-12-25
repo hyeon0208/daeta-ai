@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <!-- 로그를 내보내는 곳은 모두 이 안에 넣는다. root에 바로 붙이면 보낸 값과 초대 코드가 그대로 나간다. -->
+    <appender name="MESSAGE_OMITTING" class="com.example.daetaai.support.logging.MessageOmittingAppender">
+        <appender-ref ref="CONSOLE"/>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="MESSAGE_OMITTING"/>
+    </root>
+</configuration>

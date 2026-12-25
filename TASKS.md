@@ -8,14 +8,13 @@
 
 ## Planned
 
-- [ ] T-003 [backend] 서버: 지점 열기와 링크로 들어오기 -> depends: T-002 -> files: backend/, frontend/src/shared/api/schema.d.ts, product/features/first-round-open/, docs/topics/, docs/INDEX.md, TASKS.md -> verify: `product/features/first-round/criteria/T-003.json` 초안을 옮긴 `acceptance.json` (계획: `product/features/first-round/implementation.md`) -> feature: first-round-open -> skill: pmx-run -> commit: feat(be): 지점 열기와 들어오기
 - [ ] T-004 [backend] 서버: 질문, 대타 서기, 답변, 맞히기, 정체 공개 -> depends: T-003 -> files: backend/, frontend/src/shared/api/schema.d.ts, product/features/first-round-play/, docs/topics/, docs/INDEX.md, TASKS.md -> verify: `product/features/first-round/criteria/T-004.json` 초안을 옮긴 `acceptance.json` (계획: `product/features/first-round/implementation.md`) -> feature: first-round-play -> skill: pmx-run -> commit: feat(be): 질문부터 정체 공개까지
 - [ ] T-005 [frontend] 화면: 지점 열기부터 정체 공개까지 AI 채팅 모양 화면 -> depends: T-004 -> files: frontend/, product/features/first-round-screen/, docs/topics/, docs/INDEX.md, TASKS.md -> verify: `product/features/first-round/criteria/T-005.json` 초안을 옮긴 `acceptance.json` (계획: `product/features/first-round/implementation.md`) -> feature: first-round-screen -> skill: pmx-run -> commit: feat(fe): 첫 판 화면
 - [ ] T-006 [backend] 지인 시험 전: 신고하면 가리기, 지점장의 글 삭제와 내보내기 -> depends: T-005 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat: 신고와 내보내기
 - [ ] T-007 [backend] 지인 시험 전: 위기 표현이 보이면 상담 창구 안내 -> depends: T-005 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat: 상담 창구 안내
 - [ ] T-008 [backend] 지인 시험 전: 자동 프로그램의 반복 요청 막기 -> depends: T-005 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat(be): 반복 요청 제한
-- [ ] T-009 [backend] 지인 시험 전: 마지막 활동 30일 뒤 질문과 답변 지우기 -> depends: T-004 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat(be): 30일 뒤 삭제
-- [ ] T-010 [infra] 지인 시험 전: 호스팅, 로그 모으는 곳과 알림 정하기, 동시에 누르는 시험을 PostgreSQL에서 돌리기 -> depends: T-005 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat: 배포와 운영 준비
+- [ ] T-009 [backend] 지인 시험 전: 마지막 활동 30일 뒤 질문과 답변 지우기 (닉네임과 지점 이름도 지울지 정하기, 추천: 지점 전체) -> depends: T-004 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat(be): 30일 뒤 삭제
+- [ ] T-010 [infra] 지인 시험 전: 호스팅, 로그 모으는 곳과 알림 정하기, 동시에 누르는 시험을 PostgreSQL에서 돌리기, 문장이 빠진 로그(`docs/adr/0004-omit-log-messages-at-one-output.md`)로 알 수 없는 상태(데이터베이스 연결 부족 등)를 볼 지표 정하기, 운영에서 API 문서 화면(springdoc)을 끌지 정하기 -> depends: T-005 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat: 배포와 운영 준비
 - [ ] T-011 [backend] 외부 공개 전: 운영자의 신고 처리와 지점 닫기 -> depends: T-006 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat: 운영자 도구
 - [ ] T-012 [frontend] 외부 공개 전: 닉네임을 숨긴 결과 카드 저장과 공유 -> depends: T-005 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat(fe): 결과 카드
 
@@ -23,5 +22,6 @@
 
 ## Completed
 
+- [x] T-003 [backend] 서버: 지점 열기와 링크로 들어오기 -> depends: T-002 -> files: backend/, product/features/first-round/implementation.md, frontend/src/shared/api/schema.d.ts, product/features/first-round-open/, docs/topics/, docs/adr/, docs/INDEX.md, TASKS.md -> verify: `product/features/first-round/criteria/T-003.json` 초안을 고쳐 옮긴 `acceptance.json` (계획: `product/features/first-round/implementation.md`) -> feature: first-round-open -> skill: pmx-run -> commit: feat(be): 지점 열기와 들어오기
 - [x] T-002 [docs] 첫 기능 기획(`pmx-plan`) -> depends: T-001 -> files: product/features/first-round/, docs/adr/, docs/INDEX.md, TASKS.md -> verify: `scripts/verify` -> feature: first-round -> skill: pmx-plan -> commit: feat: 첫 기능 기획과 API 약속
 - [x] T-001 [docs] 제품 정책과 사용자 흐름 확정 -> verify: 사람이 `product/PRODUCT.md` 승인, 이어서 `pmx-fit`으로 전문가 가이드를 서비스에 맞춤 -> commit: feat: 제품 정책
