@@ -17,3 +17,4 @@
 - 2026-12-26 review: code 2 reviewers, 13 findings, 9 accepted (`cross-review.md`)
 - 2026-12-26 iteration 2: 검토에서 나온 것을 고침. 이미지를 다시 만들어 깨는 시간 2.3~3.0초 (네 번), `npm run check`와 서버 시험 통과
 - 2026-12-26 self-correct: nothing due
+- 2026-12-26 re-review: CLEAR (content:c3613c56bbf0)
