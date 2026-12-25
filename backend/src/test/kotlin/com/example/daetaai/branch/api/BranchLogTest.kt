@@ -1,12 +1,15 @@
 package com.example.daetaai.branch.api
 
 import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.classic.spi.ThrowableProxyUtil
+import ch.qos.logback.core.read.ListAppender
 import com.example.daetaai.branch.BranchCalls
 import com.example.daetaai.branch.read
 import com.example.daetaai.branch.shouldRefuse
+import com.example.daetaai.support.logging.MessageOmittingAppender
 import com.example.daetaai.support.test.BaseServerTest
-import com.example.daetaai.support.test.ServerLogs
-import com.example.daetaai.support.test.fullText
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldBeIn
@@ -14,6 +17,8 @@ import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
+import io.kotest.matchers.types.shouldBeInstanceOf
+import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.web.servlet.put
@@ -28,7 +33,7 @@ class BranchLogTest : BaseServerTest() {
 
             `when`("지점을 열고, 들어오고, 거절되고, 예상 못 한 실패까지 일어나면") {
                 lateinit var secrets: List<String>
-                val logs = ServerLogs.during {
+                val logs = logsOf {
                     val opened = calls.open(branchName = "비밀모임", nickname = "비밀지점장")
                     opened.status shouldBe 201
                     val inviteCode = opened.read<String>("$.inviteCode")
@@ -57,7 +62,7 @@ class BranchLogTest : BaseServerTest() {
 
             `when`("초대 코드가 든 없는 주소나 틀린 방식으로 부르면") {
                 val inviteCode = calls.openWithMembers(1)
-                val logs = ServerLogs.during {
+                val logs = logsOf {
                     mockMvc.put("${BranchCalls.BRANCHES}/$inviteCode").andReturn().response.status shouldBe 405
                     calls.post("${BranchCalls.BRANCHES}/$inviteCode/nowhere", "{}").status shouldBe 404
                 }
@@ -72,7 +77,7 @@ class BranchLogTest : BaseServerTest() {
                 val inviteCode = calls.openWithMembers(1)
                 val branch = "${BranchCalls.BRANCHES}/$inviteCode"
                 lateinit var statuses: List<String>
-                val logs = ServerLogs.during {
+                val logs = logsOf {
                     statuses = listOf("WEB-INF/web.xml", "META-INF", "../x/y", "%2e%2e/x/y").map { sendRaw("$branch/$it") }
                     send("POST", "$branch/members", "application/json", DUPLICATE, "multipart/form-data").statusCode() shouldBe 415
                 }
@@ -95,7 +100,7 @@ class BranchLogTest : BaseServerTest() {
                 `when`("실제 포트에서 $accept 응답을 달라며 거절되고 실패하는 요청을 보내면") {
                     val inviteCode = calls.openWithMembers(1)
                     val members = "${BranchCalls.BRANCHES}/$inviteCode/members"
-                    val logs = ServerLogs.during {
+                    val logs = logsOf {
                         send("POST", members, accept, """{"nickname":"010-1234-5678","ageConfirmed":true}""").statusCode() shouldBeIn listOf(400, 406)
                         send("POST", members, accept, """{"nickname":"$DUPLICATE","ageConfirmed":"$DUPLICATE"}""").statusCode() shouldBeIn listOf(400, 406)
                         send("GET", "${BranchCalls.BRANCHES}/$inviteCode/nowhere/$DUPLICATE", accept).statusCode() shouldBe 404
@@ -103,7 +108,7 @@ class BranchLogTest : BaseServerTest() {
                         sendRaw("${BranchCalls.BRANCHES}/$inviteCode/{x}") shouldContain "400"
                     }
                     lateinit var failureStatuses: List<Int>
-                    val failure = ServerLogs.during {
+                    val failure = logsOf {
                         failureStatuses = failInDatabase { send("POST", BranchCalls.BRANCHES, accept, it).statusCode() }
                     }
 
@@ -137,6 +142,31 @@ class BranchLogTest : BaseServerTest() {
             jdbcTemplate.execute("DROP INDEX only_one_nickname")
         }
     }
+
+    /** 서버가 실제로 내보내는 로그. root에는 문장을 빼는 출력 하나만 있어야 하고, 그 뒤에서 모은다. */
+    private fun logsOf(run: () -> Unit): List<ILoggingEvent> {
+        val root = logger(org.slf4j.Logger.ROOT_LOGGER_NAME)
+        val output = root.iteratorForAppenders().asSequence().toList().single().shouldBeInstanceOf<MessageOmittingAppender>()
+        // 테스트 설정만 SQL과 그 값을 찍는다. 운영에는 없는 로그라 그동안 끈다.
+        val sqlLoggers = listOf("org.hibernate.SQL", "org.hibernate.orm.jdbc.bind").map { logger(it) to logger(it).level }
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        sqlLoggers.forEach { (sqlLogger, _) -> sqlLogger.level = null }
+        output.addAppender(appender)
+        try {
+            run()
+        } finally {
+            output.detachAppender(appender)
+            sqlLoggers.forEach { (sqlLogger, level) -> sqlLogger.level = level }
+        }
+        return appender.list.toList()
+    }
+
+    private fun logger(name: String): Logger =
+        LoggerFactory.getLogger(name) as Logger
+
+    private fun ILoggingEvent.fullText(): String =
+        listOfNotNull(level, loggerName, formattedMessage, mdcPropertyMap, keyValuePairs, throwableProxy?.let(ThrowableProxyUtil::asString))
+            .joinToString(" ")
 
     private companion object {
         // H2는 오류 문장의 한글을 코드 값으로 바꿔 적어서, 새는지 보려면 영문이어야 한다.
