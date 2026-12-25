@@ -1,0 +1,65 @@
+{
+  "feature": "first-round",
+  "items": [
+    {
+      "id": "contract-covers-flow",
+      "description": "지점 열기부터 정체 공개까지 단계마다 서버에 부를 것이 정해져 있고, 구성원이 아닌 사람에게 보이는 것이 정해져 있다",
+      "steps": [
+        "API 약속에서 흐름의 단계마다 호출이 있는지 본다",
+        "구성원 표 없이 되는 호출은 지점 열기, 초대 보기, 들어오기뿐이다",
+        "초대 보기는 지점 이름과 인원만 준다"
+      ],
+      "verify": "node --test --test-name-pattern='^contract-covers-flow' product/features/first-round/contract.test.mjs"
+    },
+    {
+      "id": "contract-hides-substitute",
+      "description": "정체 공개 전의 어떤 응답에도 대타를 알 수 있는 자리가 없다",
+      "steps": [
+        "질문·지점 응답의 필드가 정한 것과 똑같은지 본다",
+        "자리가 풀리는 시각은 쓰는 중인 대타의 예시에만 있다","맞히는 중에 대타가 받는 응답 예시는 후보 목록 말고는 다른 구성원의 것과 같다",
+        "정체는 공개된 뒤의 예시에만 있다"
+      ],
+      "verify": "node --test --test-name-pattern='^contract-hides-substitute' product/features/first-round/contract.test.mjs"
+    },
+    {
+      "id": "contract-keeps-policy",
+      "description": "약속의 인원, 시간, 부서, 공개 시간, 만 14세 확인, 개인정보 거절이 제품 정책과 같다",
+      "steps": [
+        "4명부터 질문, 20명까지, 대타 10분, 부서 5개, 공개 10분·1시간·24시간에 기본 24시간",
+        "여는 사람과 들어오는 사람 모두 만 14세 이상을 확인한다",
+        "글을 받는 호출은 모두 개인정보 모양을 거절한다"
+      ],
+      "verify": "node --test --test-name-pattern='^contract-keeps-policy' product/features/first-round/contract.test.mjs"
+    },
+    {
+      "id": "contract-names-refusals",
+      "description": "호출마다 거절하는 경우가 이름과 뜻으로 정해져 있다",
+      "steps": [
+        "호출이 쓰는 거절 코드마다 상태와 뜻이 있다",
+        "아무도 안 쓰는 코드는 없다",
+        "구성원 표가 필요한 호출은 표가 없을 때를 정해 두었다"
+      ],
+      "verify": "node --test --test-name-pattern='^contract-names-refusals' product/features/first-round/contract.test.mjs"
+    },
+    {
+      "id": "server-follows-contract",
+      "description": "서버가 약속과 다르게 만들어지면 검사가 실패한다",
+      "steps": [
+        "서버의 openapi.json에 있는 호출을 약속과 비교한다",
+        "필드가 빠지거나 더 있거나, 자료형, 필수 여부, 글자 수, 값 목록, 성공 상태, 구성원 확인 여부가 다르면 찾는다",
+        "아직 안 만든 호출은 다 만들었다고 할 때만 다르다고 본다"
+      ],
+      "verify": "node --test --test-name-pattern='^server-follows-contract' product/features/first-round/contract.test.mjs"
+    },
+    {
+      "id": "next-tasks-have-criteria",
+      "description": "T-003, T-004, T-005가 옮겨 쓸 확인 기준 초안이 있고, 약속의 모든 호출을 확인한다",
+      "steps": [
+        "세 초안이 acceptance.json의 모양과 맞는다",
+        "서버 두 작업의 초안이 모든 호출과 모든 거절 코드를 다루고, 구성원 확인과 개인정보 거절은 호출마다 다룬다",
+        "화면 작업의 초안이 모든 호출을 다룬다"
+      ],
+      "verify": "node --test --test-name-pattern='^next-tasks-have-criteria' product/features/first-round/contract.test.mjs"
+    }
+  ]
+}
