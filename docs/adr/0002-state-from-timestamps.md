@@ -4,7 +4,7 @@ description: Read when you wonder why question states and scores are computed fr
 # 0002 질문의 단계와 점수는 저장한 시각에서 계산한다
 
 - 날짜: 2026-12-25
-- Status: accepted by 자율 작업 (not reviewed by a person)
+- Status: accepted by 자율 작업 (not reviewed by a person). "먼저 공개한 시각"만 Superseded by 0005
 
 ## 배경
 

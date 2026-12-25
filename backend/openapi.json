@@ -1,6 +1,35 @@
 {
   "components" : {
     "schemas" : {
+      "AskQuestionRequest" : {
+        "properties" : {
+          "department" : {
+            "enum" : [ "MOM_NAGGING", "BOSS", "DIALECT", "FORTUNE", "MEME" ],
+            "type" : "string"
+          },
+          "revealDelay" : {
+            "enum" : [ "TEN_MINUTES", "ONE_HOUR", "ONE_DAY" ],
+            "type" : [ "string", "null" ]
+          },
+          "text" : {
+            "maxLength" : 300,
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "department", "text" ],
+        "type" : "object"
+      },
+      "AskQuestionResponse" : {
+        "properties" : {
+          "questionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "questionId" ],
+        "type" : "object"
+      },
       "BranchResponse" : {
         "properties" : {
           "branchName" : {
@@ -31,6 +60,29 @@
           }
         },
         "required" : [ "branchName", "canAsk", "members", "membersNeeded", "myMemberId", "questions" ],
+        "type" : "object"
+      },
+      "CandidateResponse" : {
+        "properties" : {
+          "memberId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "nickname" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "memberId", "nickname" ],
+        "type" : "object"
+      },
+      "GuessRequest" : {
+        "properties" : {
+          "memberId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "memberId" ],
         "type" : "object"
       },
       "HealthResponse" : {
@@ -127,6 +179,65 @@
         "required" : [ "ageConfirmed", "branchName", "nickname" ],
         "type" : "object"
       },
+      "QuestionResponse" : {
+        "properties" : {
+          "answerDueAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "answerText" : {
+            "type" : [ "string", "null" ]
+          },
+          "askerNickname" : {
+            "type" : "string"
+          },
+          "candidates" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CandidateResponse"
+            },
+            "type" : "array"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "department" : {
+            "enum" : [ "MOM_NAGGING", "BOSS", "DIALECT", "FORTUNE", "MEME" ],
+            "type" : "string"
+          },
+          "questionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "reveal" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/RevealResponse"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "revealDelay" : {
+            "enum" : [ "TEN_MINUTES", "ONE_HOUR", "ONE_DAY" ],
+            "type" : "string"
+          },
+          "revealDueAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "enum" : [ "WAITING", "ANSWERING", "GUESSING", "REVEALED", "CLOSED" ],
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "viewer" : {
+            "$ref" : "#/components/schemas/ViewerResponse"
+          }
+        },
+        "required" : [ "askerNickname", "candidates", "createdAt", "department", "questionId", "revealDelay", "status", "text", "viewer" ],
+        "type" : "object"
+      },
       "QuestionSummaryResponse" : {
         "properties" : {
           "askerNickname" : {
@@ -153,6 +264,75 @@
           }
         },
         "required" : [ "askerNickname", "createdAt", "department", "questionId", "status", "text" ],
+        "type" : "object"
+      },
+      "RevealResponse" : {
+        "properties" : {
+          "correctNicknames" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "fooledCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "myGuessCorrect" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "revealedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "substituteMemberId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "substituteNickname" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "correctNicknames", "fooledCount", "revealedAt", "substituteMemberId", "substituteNickname" ],
+        "type" : "object"
+      },
+      "SubmitAnswerRequest" : {
+        "properties" : {
+          "text" : {
+            "maxLength" : 1000,
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "text" ],
+        "type" : "object"
+      },
+      "ViewerResponse" : {
+        "properties" : {
+          "asker" : {
+            "type" : "boolean"
+          },
+          "canClaim" : {
+            "type" : "boolean"
+          },
+          "canGuess" : {
+            "type" : "boolean"
+          },
+          "canReveal" : {
+            "type" : "boolean"
+          },
+          "counted" : {
+            "type" : "boolean"
+          },
+          "guessedMemberId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "writing" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "asker", "canClaim", "canGuess", "canReveal", "counted", "writing" ],
         "type" : "object"
       }
     },
@@ -290,6 +470,259 @@
         },
         "summary" : "닉네임을 정하고 들어온다",
         "tags" : [ "Branch" ]
+      }
+    },
+    "/api/v1/branches/{inviteCode}/questions" : {
+      "post" : {
+        "operationId" : "askQuestion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "inviteCode",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AskQuestionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AskQuestionResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "security" : [ {
+          "memberToken" : [ ]
+        } ],
+        "summary" : "질문을 올린다",
+        "tags" : [ "Question" ]
+      }
+    },
+    "/api/v1/branches/{inviteCode}/questions/{questionId}" : {
+      "get" : {
+        "operationId" : "getQuestion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "inviteCode",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "questionId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "memberToken" : [ ]
+        } ],
+        "summary" : "질문 하나를 지금 단계대로 본다",
+        "tags" : [ "Question" ]
+      }
+    },
+    "/api/v1/branches/{inviteCode}/questions/{questionId}/answer" : {
+      "post" : {
+        "operationId" : "submitAnswer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "inviteCode",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "questionId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SubmitAnswerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "memberToken" : [ ]
+        } ],
+        "summary" : "대타가 답을 낸다",
+        "tags" : [ "Question" ]
+      }
+    },
+    "/api/v1/branches/{inviteCode}/questions/{questionId}/guess" : {
+      "post" : {
+        "description" : "대타가 불러도 똑같이 성공하고, 점수와 '모두 골랐다'에는 넣지 않는다. 모두 고르면 응답이 바로 REVEALED다.",
+        "operationId" : "submitGuess",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "inviteCode",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "questionId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GuessRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "memberToken" : [ ]
+        } ],
+        "summary" : "대타가 누구였는지 한 번 고른다",
+        "tags" : [ "Question" ]
+      }
+    },
+    "/api/v1/branches/{inviteCode}/questions/{questionId}/reveal" : {
+      "post" : {
+        "description" : "이미 공개됐으면 그대로 성공한다.",
+        "operationId" : "revealSubstitute",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "inviteCode",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "questionId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "memberToken" : [ ]
+        } ],
+        "summary" : "질문한 사람이 먼저 공개한다",
+        "tags" : [ "Question" ]
+      }
+    },
+    "/api/v1/branches/{inviteCode}/questions/{questionId}/substitute" : {
+      "post" : {
+        "description" : "이미 내가 서 있으면 그대로 성공한다.",
+        "operationId" : "claimSubstitute",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "inviteCode",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "questionId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "memberToken" : [ ]
+        } ],
+        "summary" : "대타 자리에 선다",
+        "tags" : [ "Question" ]
       }
     },
     "/api/v1/health" : {

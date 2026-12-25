@@ -145,7 +145,7 @@
         "operationId": "getQuestion",
         "summary": "질문 하나를 지금 단계대로 본다",
         "x-flow-step": "맞히기",
-        "x-error-codes": [ "MEMBER_REQUIRED", "BRANCH_NOT_FOUND", "QUESTION_NOT_FOUND" ],
+        "x-error-codes": [ "INVALID_REQUEST", "MEMBER_REQUIRED", "BRANCH_NOT_FOUND", "QUESTION_NOT_FOUND" ],
         "parameters": [
           { "name": "inviteCode", "in": "path", "required": true, "schema": { "type": "string" } },
           { "name": "questionId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
@@ -374,7 +374,7 @@
         "summary": "대타 자리에 선다",
         "description": "이미 내가 서 있으면 그대로 성공한다.",
         "x-flow-step": "대타 서기",
-        "x-error-codes": [ "MEMBER_REQUIRED", "BRANCH_NOT_FOUND", "QUESTION_NOT_FOUND", "ASKER_CANNOT_SUBSTITUTE", "SEAT_TAKEN", "STATUS_CHANGED" ],
+        "x-error-codes": [ "INVALID_REQUEST", "MEMBER_REQUIRED", "BRANCH_NOT_FOUND", "QUESTION_NOT_FOUND", "ASKER_CANNOT_SUBSTITUTE", "SEAT_TAKEN", "STATUS_CHANGED" ],
         "parameters": [
           { "name": "inviteCode", "in": "path", "required": true, "schema": { "type": "string" } },
           { "name": "questionId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
@@ -455,7 +455,7 @@
         "summary": "질문한 사람이 먼저 공개한다",
         "description": "이미 공개됐으면 그대로 성공한다.",
         "x-flow-step": "정체 공개",
-        "x-error-codes": [ "MEMBER_REQUIRED", "BRANCH_NOT_FOUND", "QUESTION_NOT_FOUND", "ASKER_ONLY", "STATUS_CHANGED" ],
+        "x-error-codes": [ "INVALID_REQUEST", "MEMBER_REQUIRED", "BRANCH_NOT_FOUND", "QUESTION_NOT_FOUND", "ASKER_ONLY", "STATUS_CHANGED" ],
         "parameters": [
           { "name": "inviteCode", "in": "path", "required": true, "schema": { "type": "string" } },
           { "name": "questionId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }

@@ -9,6 +9,7 @@
 | 문서 | 언제 읽나 |
 |---|---|
 | [지점과 구성원](topics/branch-members.md) | Read when changing how a branch is opened or joined, how members are recognized, what text is refused, or what is logged. |
+| [질문부터 정체 공개까지](topics/question-round.md) | Read when changing how a question is asked, claimed, answered, guessed or revealed, how scores are counted, or what members see before the reveal. |
 
 ## 결정 기록 (왜 그렇게 골랐나)
 
@@ -18,3 +19,5 @@
 | [0002 질문의 단계와 점수는 저장한 시각에서 계산한다](adr/0002-state-from-timestamps.md) | Read when you wonder why question states and scores are computed from timestamps instead of scheduled jobs or counters, or want to change it. |
 | [0003 지점과 구성원은 두 표에 두고, 들어올 때 지점 한 줄을 잠근다](adr/0003-branch-tables-and-row-lock.md) | Read when you wonder why branches and members are separate tables and why joining locks the branch row, or want to change either. |
 | [0004 라이브러리의 로그 문장과 오류 문장은 나가는 한 곳에서 뺀다](adr/0004-omit-log-messages-at-one-output.md) | Read when you wonder why library log messages and exception texts are missing from the server log, or want to add a log output or change what is logged. |
+| [0005 정체를 공개하는 시각은 질문에 하나만 적고, 먼저 공개하면 당긴다](adr/0005-one-reveal-time.md) | Read when you wonder why a question stores one reveal time that moves earlier, or why asked_at is separate from created_at, or want to change either. |
+| [0006 고른 것은 따로 표에 두고, 점수는 읽을 때 데이터베이스가 더한다](adr/0006-guess-table-and-summed-scores.md) | Read when you wonder why guesses have their own table and why scores are summed by the database on every read, or want to change either. |

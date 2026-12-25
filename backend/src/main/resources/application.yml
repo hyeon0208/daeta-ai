@@ -13,6 +13,10 @@ spring:
     mapper:
       # 만 14세 확인에 1이나 "true"를 보내면 true로 바꾸지 않고 거절한다.
       allow-coercion-of-scalars: false
+    datatype:
+      enum:
+        # 부서에 0을 보내면 첫 부서로 읽지 않고 거절한다.
+        fail-on-numbers-for-enums: true
   servlet:
     multipart:
       # 파일을 받는 API가 없다. 켜 두면 깨진 multipart 요청이 415가 아니라 500이 된다.
