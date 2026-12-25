@@ -1,0 +1,220 @@
+.book {
+  --ink: #24211c;
+  --ink-soft: #625c50;
+  --line: #d3ccb9;
+  --line-strong: #8b8371;
+  --paper: #f5f1e4;
+  --covered: #e6dfcc;
+  --off-ink: #6a6353;
+  --mark: #1d5a4b;
+  --warn: #9c2f1b;
+  /* Phones have no Korean serif of their own. The browser fetches the web font only where the first two are missing. */
+  --serif: "AppleMyungjo", "Apple Myungjo", var(--font-novel), "Nanum Myeongjo", "Noto Serif KR", "Noto Serif CJK KR", "Batang", serif;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.book a:not(.button, .plainButton, .quietButton) {
+  color: inherit;
+  text-decoration: none;
+}
+
+.book :focus-visible {
+  outline-color: var(--mark);
+}
+
+.top,
+.foot {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 28px;
+  color: var(--ink-soft);
+}
+
+.top {
+  justify-content: space-between;
+  min-height: 56px;
+  font-size: 14px;
+}
+
+.top a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.foot {
+  justify-content: center;
+  min-height: 52px;
+  font: 14px/1.4 var(--serif);
+}
+
+.spread {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 22px;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 14px 28px 24px;
+}
+
+.leaf {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.leaf:last-child {
+  flex: 1;
+}
+
+.title {
+  font: 400 40px/1.25 var(--serif);
+  letter-spacing: -0.02em;
+}
+
+.heading {
+  font: 400 25px/1.45 var(--serif);
+  letter-spacing: -0.01em;
+}
+
+.lead {
+  font: 18px/1.8 var(--serif);
+}
+
+.prose {
+  font: 19px/1.95 var(--serif);
+  text-align: justify;
+  text-indent: 1em;
+  word-break: normal;
+}
+
+.prose mark,
+.mine {
+  background: none;
+  color: inherit;
+  text-decoration: underline 2px var(--mark);
+  text-underline-offset: 6px;
+}
+
+.note {
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.stack {
+  display: grid;
+  gap: 8px;
+}
+
+.actions {
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.button,
+.plainButton,
+.quietButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 16px;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  font: 600 17px/1.3 var(--font);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.plainButton {
+  background: transparent;
+  color: var(--ink);
+}
+
+.quietButton {
+  min-height: 44px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.button:disabled {
+  border-color: var(--covered);
+  background: var(--covered);
+  color: var(--off-ink);
+  cursor: default;
+}
+
+.message {
+  padding: 2px 0 2px 12px;
+  border-left: 3px solid var(--warn);
+  font-size: 15px;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 1000px) {
+  .book {
+    background: linear-gradient(to right, transparent calc(50% - 44px), #ddd5bf 50%, transparent calc(50% + 44px)) var(--paper);
+  }
+
+  .top,
+  .foot {
+    max-width: 1040px;
+    padding: 0 52px;
+  }
+
+  .spread {
+    display: grid;
+    flex: none;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    max-width: 1040px;
+    min-height: 520px;
+    padding: 0;
+  }
+
+  .leaf {
+    min-width: 0;
+    padding: 14px 52px 24px;
+  }
+
+  /* The number of a page belongs to the left leaf, not on the spine. */
+  .foot:not(:has(nav)) {
+    padding-right: calc(50% + 52px);
+  }
+
+  .start {
+    margin-top: auto;
+  }
+}

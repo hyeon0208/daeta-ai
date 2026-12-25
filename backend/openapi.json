@@ -1,6 +1,29 @@
 {
   "components" : {
     "schemas" : {
+      "AddSentenceRequest" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "text" ],
+        "type" : "object"
+      },
+      "AddSentenceResponse" : {
+        "properties" : {
+          "filledLength" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "finishedNovelId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "filledLength" ],
+        "type" : "object"
+      },
       "AskQuestionRequest" : {
         "properties" : {
           "department" : {
@@ -160,6 +183,57 @@
         "required" : [ "inviteCode", "memberId", "memberToken" ],
         "type" : "object"
       },
+      "NovelPageResponse" : {
+        "properties" : {
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "novels" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NovelSummaryResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "hasNext", "novels" ],
+        "type" : "object"
+      },
+      "NovelResponse" : {
+        "properties" : {
+          "sentences" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SentenceResponse"
+            },
+            "type" : "array"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "writerCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "sentences", "title", "writerCount" ],
+        "type" : "object"
+      },
+      "NovelSummaryResponse" : {
+        "properties" : {
+          "novelId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "writerCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "novelId", "title", "writerCount" ],
+        "type" : "object"
+      },
       "OpenBranchRequest" : {
         "properties" : {
           "ageConfirmed" : {
@@ -296,6 +370,39 @@
         "required" : [ "correctNicknames", "fooledCount", "revealedAt", "substituteMemberId", "substituteNickname" ],
         "type" : "object"
       },
+      "SentenceResponse" : {
+        "properties" : {
+          "mine" : {
+            "type" : "boolean"
+          },
+          "prepared" : {
+            "type" : "boolean"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "mine", "prepared", "text" ],
+        "type" : "object"
+      },
+      "ShelfResponse" : {
+        "properties" : {
+          "finished" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NovelSummaryResponse"
+            },
+            "type" : "array"
+          },
+          "writing" : {
+            "items" : {
+              "$ref" : "#/components/schemas/WritingNovelResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "finished", "writing" ],
+        "type" : "object"
+      },
       "SubmitAnswerRequest" : {
         "properties" : {
           "text" : {
@@ -305,6 +412,30 @@
           }
         },
         "required" : [ "text" ],
+        "type" : "object"
+      },
+      "TurnResponse" : {
+        "properties" : {
+          "endsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "filledLength" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lastTurn" : {
+            "type" : "boolean"
+          },
+          "previousSentence" : {
+            "type" : "string"
+          },
+          "turnId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "endsAt", "filledLength", "lastTurn", "previousSentence", "turnId" ],
         "type" : "object"
       },
       "ViewerResponse" : {
@@ -334,10 +465,40 @@
         },
         "required" : [ "asker", "canClaim", "canGuess", "canReveal", "counted", "writing" ],
         "type" : "object"
+      },
+      "WriterResponse" : {
+        "properties" : {
+          "writerToken" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "writerToken" ],
+        "type" : "object"
+      },
+      "WritingNovelResponse" : {
+        "properties" : {
+          "filledLength" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "mySentences" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "filledLength", "mySentences" ],
+        "type" : "object"
       }
     },
     "securitySchemes" : {
       "memberToken" : {
+        "scheme" : "bearer",
+        "type" : "http"
+      },
+      "writerToken" : {
+        "description" : "쓴 사람 표",
         "scheme" : "bearer",
         "type" : "http"
       }
@@ -742,6 +903,225 @@
         },
         "summary" : "상태 확인",
         "tags" : [ "Health" ]
+      }
+    },
+    "/api/v1/novels" : {
+      "get" : {
+        "operationId" : "getFinishedNovels",
+        "parameters" : [ {
+          "description" : "이 소설보다 먼저 완성된 것부터",
+          "in" : "query",
+          "name" : "before",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NovelPageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "완성된 소설을 새로 완성된 순서로 20편씩 본다",
+        "tags" : [ "Novel" ]
+      }
+    },
+    "/api/v1/novels/{novelId}" : {
+      "get" : {
+        "description" : "쓴 사람 표를 함께 보내면 내 문장을 표시한다.",
+        "operationId" : "getNovel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "novelId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NovelResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "완성된 소설을 읽는다",
+        "tags" : [ "Novel" ]
+      }
+    },
+    "/api/v1/shelf" : {
+      "get" : {
+        "operationId" : "getShelf",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShelfResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "writerToken" : [ ]
+        } ],
+        "summary" : "내가 문장을 쓴 소설을 본다",
+        "tags" : [ "Novel" ]
+      }
+    },
+    "/api/v1/turns" : {
+      "post" : {
+        "description" : "잡고 있는 자리가 있으면 그대로 돌려준다.",
+        "operationId" : "takeTurn",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TurnResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "writerToken" : [ ]
+        } ],
+        "summary" : "쓸 소설 하나와 5분을 받는다",
+        "tags" : [ "Novel" ]
+      }
+    },
+    "/api/v1/turns/current" : {
+      "get" : {
+        "operationId" : "getCurrentTurn",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TurnResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "writerToken" : [ ]
+        } ],
+        "summary" : "잡고 있는 자리를 다시 본다",
+        "tags" : [ "Novel" ]
+      }
+    },
+    "/api/v1/turns/{turnId}/sentence" : {
+      "post" : {
+        "description" : "같은 자리로 같은 문장을 다시 보내면 처음과 같이 답한다.",
+        "operationId" : "addSentence",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "turnId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddSentenceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AddSentenceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "writerToken" : [ ]
+        } ],
+        "summary" : "다음 문장을 쓴다",
+        "tags" : [ "Novel" ]
+      }
+    },
+    "/api/v1/turns/{turnId}/skip" : {
+      "post" : {
+        "description" : "한 시간에 5번까지다.",
+        "operationId" : "skipTurn",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "turnId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TurnResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "writerToken" : [ ]
+        } ],
+        "summary" : "자리를 내놓고 다른 소설을 받는다",
+        "tags" : [ "Novel" ]
+      }
+    },
+    "/api/v1/writers" : {
+      "post" : {
+        "description" : "표는 이때 한 번만 내준다.",
+        "operationId" : "addWriter",
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WriterResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "쓰는 사람이 된다",
+        "tags" : [ "Novel" ]
       }
     }
   }
