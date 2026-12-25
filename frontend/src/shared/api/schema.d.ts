@@ -175,7 +175,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["MembershipResponse"];
+                    "application/json": components["schemas"]["MembershipResponse"];
                 };
             };
         };
@@ -197,7 +197,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["BranchResponse"];
+                    "application/json": components["schemas"]["BranchResponse"];
                 };
             };
         };
@@ -219,7 +219,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["InvitationResponse"];
+                    "application/json": components["schemas"]["InvitationResponse"];
                 };
             };
         };
@@ -245,7 +245,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["MembershipResponse"];
+                    "application/json": components["schemas"]["MembershipResponse"];
                 };
             };
         };

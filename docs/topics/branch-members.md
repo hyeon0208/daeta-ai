@@ -40,12 +40,16 @@ flowchart TD
 
 ## 글 거르기
 
-- 글을 받는 필드에는 `@NoPersonalInfo`를, 이름에는 `@OneLineName`도 붙인다. 둘 다 `VisibleText`로 모양을 맞추고 보이지 않는 글자를 뺀 다음 본다.
+- 글을 받는 필드에는 `@NoPersonalInfo`를, 이름에는 `@OneLineName`도 붙인다. 둘 다 `VisibleText`로 모양을 맞추고 보이지 않는 글자(유니코드 Default_Ignorable_Code_Point와 빈 점자)를 뺀 다음 본다. 이름에는 글자, 숫자, 기호가 하나는 있어야 한다.
+- 전화번호의 구분 기호에는 줄표 대신 쓰는 ㅡ, ー, 一도 넣는다.
+- JSON 값의 자료형은 바꿔 읽지 않는다. 만 14세 확인에 1이나 "true"를 보내면 거절한다.
 - 여러 조건을 함께 어기면 개인정보 거절이 먼저다. 전화번호는 닉네임 10자를 넘어서, 아니면 진짜 이유를 말해 줄 수 없다.
 - `nickname_key`는 같은 방법으로 맞춘 뒤 공백을 빼고 소문자로 바꾼 값이다. 만드는 법을 바꾸면 저장된 값도 다시 계산해야 한다.
 
 ## 로그
 
 - info: `event=branch_opened`, `event=branch_joined`, `event=refused code=…`. 닉네임, 지점 이름, 초대 코드, 표는 적지 않는다.
-- error: 예상 못 한 오류의 종류, SQL 상태 코드, 코드 위치. 오류 문장은 뺀다. 데이터베이스의 오류 문장에는 저장하려던 닉네임이, Spring의 오류 문장에는 초대 코드가 든 주소가 있다. 같은 까닭으로 Hibernate의 오류 로그(`org.hibernate.orm.jdbc.error`)를 껐다.
-- 없는 주소, 틀린 방식 같은 잘못된 요청은 404, 405로 답하고 error로 남기지 않는다.
+- error: 예상 못 한 오류의 종류, SQL 상태 코드, 코드 위치. 오류 문장은 뺀다. 데이터베이스의 오류 문장에는 저장하려던 닉네임이, Spring의 오류 문장에는 초대 코드가 든 주소가 있다. 같은 까닭으로 Hibernate, Spring, Tomcat의 로그 셋을 `application.yml`에서 끄거나 줄였다.
+- 오류 응답은 `Accept`와 상관없이 늘 JSON이다. 답을 쓰지 못하면 Spring과 Tomcat이 원래 오류의 문장을 로그에 적기 때문이다. API는 `produces`로 JSON만 준다고 정해, 받지 않겠다는 요청은 아무것도 저장하기 전에 406으로 끝난다.
+- `BranchLogTest`는 실제 포트로 부른다(`BaseServerTest`). 서버 자체의 로그는 MockMvc로 보이지 않는다.
+- 없는 주소, 틀린 방식 같은 잘못된 요청은 404, 405, 406으로 답하고 error로 남기지 않는다.

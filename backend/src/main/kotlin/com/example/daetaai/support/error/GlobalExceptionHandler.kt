@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory
 import org.slf4j.MDC
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.web.bind.MethodArgumentNotValidException
@@ -75,6 +76,8 @@ class GlobalExceptionHandler {
         ResponseEntity
             .status(status)
             .headers(headers)
+            // 정하지 않으면 JSON을 받지 않는 요청에서 답을 쓰지 못하고, Spring과 Tomcat이 원래 오류의 문장을 로그에 적는다.
+            .contentType(MediaType.APPLICATION_JSON)
             .body(ErrorResponse(code = code, message = message, traceId = MDC.get(TraceIdFilter.TRACE_ID_MDC_KEY) ?: ""))
 
     private companion object {

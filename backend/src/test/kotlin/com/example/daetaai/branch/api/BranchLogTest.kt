@@ -8,9 +8,10 @@ import ch.qos.logback.core.read.ListAppender
 import com.example.daetaai.branch.BranchCalls
 import com.example.daetaai.branch.read
 import com.example.daetaai.branch.shouldRefuse
-import com.example.daetaai.support.test.BaseControllerTest
+import com.example.daetaai.support.test.BaseServerTest
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeIn
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -20,7 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.web.servlet.put
 
-class BranchLogTest : BaseControllerTest() {
+class BranchLogTest : BaseServerTest() {
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
 
@@ -40,7 +41,7 @@ class BranchLogTest : BaseControllerTest() {
                     calls.post("${BranchCalls.BRANCHES}/$inviteCode/members", """{"nickname":"비밀친구2","ageConfirmed":"비밀"}""")
                         .shouldRefuse(400, "INVALID_REQUEST")
                     calls.branch(inviteCode, "Bearer 비밀표").shouldRefuse(401, "MEMBER_REQUIRED")
-                    failInDatabase(calls)
+                    failInDatabase { calls.post(BranchCalls.BRANCHES, it).status } shouldBe listOf(201, 500)
                     secrets = listOf("비밀", DUPLICATE, "010-1234", inviteCode) + listOf(opened, joined).map { it.read<String>("$.memberToken") }
                 }
 
@@ -69,16 +70,44 @@ class BranchLogTest : BaseControllerTest() {
                     logs.forEach { it.fullText() shouldNotContain inviteCode }
                 }
             }
+
+            listOf("application/json", "text/plain", "text/html").forEach { accept ->
+                `when`("실제 포트에서 $accept 응답을 달라며 거절되고 실패하는 요청을 보내면") {
+                    val inviteCode = calls.openWithMembers(1)
+                    val members = "${BranchCalls.BRANCHES}/$inviteCode/members"
+                    val logs = logsOf {
+                        send("POST", members, accept, """{"nickname":"010-1234-5678","ageConfirmed":true}""").statusCode() shouldBeIn listOf(400, 406)
+                        send("POST", members, accept, """{"nickname":"$DUPLICATE","ageConfirmed":"$DUPLICATE"}""").statusCode() shouldBeIn listOf(400, 406)
+                        send("GET", "${BranchCalls.BRANCHES}/$inviteCode/nowhere/$DUPLICATE", accept).statusCode() shouldBe 404
+                        send("PUT", members, accept, "{}").statusCode() shouldBe 405
+                        sendRaw("${BranchCalls.BRANCHES}/$inviteCode/{x}") shouldContain "400"
+                    }
+                    val failure = logsOf {
+                        failInDatabase { send("POST", BranchCalls.BRANCHES, accept, it).statusCode() }
+                    }
+
+                    then("거절은 오류로 남기지 않는다") {
+                        logs.filter { it.level.isGreaterOrEqual(Level.WARN) }.map { it.fullText() }.shouldBeEmpty()
+                    }
+
+                    then("보낸 값과 초대 코드는 남지 않는다") {
+                        (logs + failure).forEach { event ->
+                            listOf(DUPLICATE, "010-1234", inviteCode).forEach { secret ->
+                                withClue(event.loggerName) { event.fullText() shouldNotContain secret }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
     /** 닉네임이 온 데이터에서 하나여야 한다는 조건을 잠깐 걸어, 닉네임이 든 데이터베이스 오류를 낸다. */
-    private fun failInDatabase(calls: BranchCalls) {
+    private fun failInDatabase(open: (String) -> Int): List<Int> {
         jdbcTemplate.execute("DELETE FROM branch_member")
         jdbcTemplate.execute("CREATE UNIQUE INDEX only_one_nickname ON branch_member (nickname)")
         try {
-            calls.open(nickname = DUPLICATE).status shouldBe 201
-            calls.open(nickname = DUPLICATE).shouldRefuse(500, "INTERNAL_ERROR")
+            return List(2) { open("""{"branchName":"모임","nickname":"$DUPLICATE","ageConfirmed":true}""") }
         } finally {
             jdbcTemplate.execute("DROP INDEX only_one_nickname")
         }

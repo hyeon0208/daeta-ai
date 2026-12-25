@@ -14,7 +14,7 @@
 - [ ] T-007 [backend] 지인 시험 전: 위기 표현이 보이면 상담 창구 안내 -> depends: T-005 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat: 상담 창구 안내
 - [ ] T-008 [backend] 지인 시험 전: 자동 프로그램의 반복 요청 막기 -> depends: T-005 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat(be): 반복 요청 제한
 - [ ] T-009 [backend] 지인 시험 전: 마지막 활동 30일 뒤 질문과 답변 지우기 (닉네임과 지점 이름도 지울지 정하기, 추천: 지점 전체) -> depends: T-004 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat(be): 30일 뒤 삭제
-- [ ] T-010 [infra] 지인 시험 전: 호스팅, 로그 모으는 곳과 알림 정하기, 동시에 누르는 시험을 PostgreSQL에서 돌리기 -> depends: T-005 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat: 배포와 운영 준비
+- [ ] T-010 [infra] 지인 시험 전: 호스팅, 로그 모으는 곳과 알림 정하기, 동시에 누르는 시험을 PostgreSQL에서 돌리기, 로그 출력 한 곳에서 오류 문장을 빼는 방법 검토(지금은 예외 처리기와 로거 설정이 나눠 막는다) -> depends: T-005 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat: 배포와 운영 준비
 - [ ] T-011 [backend] 외부 공개 전: 운영자의 신고 처리와 지점 닫기 -> depends: T-006 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat: 운영자 도구
 - [ ] T-012 [frontend] 외부 공개 전: 닉네임을 숨긴 결과 카드 저장과 공유 -> depends: T-005 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat(fe): 결과 카드
 

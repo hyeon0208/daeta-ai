@@ -51,7 +51,7 @@ class BranchCalls(
         }
 
     private fun escape(value: String): String =
-        value.map { if (it.isISOControl() || it.code in 0x2000..0x206F) "\\u%04x".format(it.code) else "$it" }.joinToString("")
+        value.map { if (it.isISOControl() || it.isSurrogate() || it.code in 0x2000..0x206F) "\\u%04x".format(it.code) else "$it" }.joinToString("")
 
     companion object {
         const val BRANCHES = "/api/v1/branches"

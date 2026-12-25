@@ -9,6 +9,10 @@ spring:
       ddl-auto: validate
   flyway:
     enabled: true
+  jackson:
+    mapper:
+      # 만 14세 확인에 1이나 "true"를 보내면 true로 바꾸지 않고 거절한다.
+      allow-coercion-of-scalars: false
 
 server:
   error:
@@ -16,5 +20,7 @@ server:
 
 logging:
   level:
-    # 데이터베이스의 오류 문장에는 저장하려던 닉네임이 들어 있다. 오류의 종류와 위치는 GlobalExceptionHandler가 남긴다.
+    # 아래 로그의 문장에는 보낸 닉네임이나 초대 코드가 든 주소가 들어 있다. 오류의 종류와 위치는 GlobalExceptionHandler가 남긴다.
     org.hibernate.orm.jdbc.error: "off"
+    org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver: "off"
+    org.apache.coyote.http11.Http11Processor: warn
