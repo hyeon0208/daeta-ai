@@ -21,4 +21,10 @@ enum class ErrorCode(
     SEAT_LOST(HttpStatus.CONFLICT, "지금은 내가 대타가 아니에요."),
     ALREADY_GUESSED(HttpStatus.CONFLICT, "이미 골랐어요. 한 번만 고를 수 있어요."),
     STATUS_CHANGED(HttpStatus.CONFLICT, "그사이 질문이 다음 단계로 넘어갔어요."),
+    WRITER_REQUIRED(HttpStatus.UNAUTHORIZED, "이어 쓰기를 눌러 자리를 먼저 받아 주세요."),
+    TURN_NOT_FOUND(HttpStatus.NOT_FOUND, "지금 잡고 있는 자리가 없어요."),
+    TURN_ENDED(HttpStatus.CONFLICT, "이 자리는 끝났어요. 새 자리를 받아 주세요."),
+    SKIP_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "다른 소설은 한 시간에 5번까지 받을 수 있어요."),
+    NOVEL_NOT_FOUND(HttpStatus.NOT_FOUND, "그런 소설이 없어요."),
+    NOVEL_NOT_FINISHED(HttpStatus.CONFLICT, "아직 쓰는 중인 소설이에요."),
 }

@@ -3,11 +3,11 @@
   "maxIterations": 3,
   "maxSameFailure": 3,
   "git": {
-    "mode": "fast",
+    "mode": "custom",
     "mergeInto": "main",
-    "needPR": false,
-    "autoCommit": false,
-    "autoPush": false,
+    "needPR": true,
+    "autoCommit": true,
+    "autoPush": true,
     "autoMerge": true
   },
   "design": "ai",

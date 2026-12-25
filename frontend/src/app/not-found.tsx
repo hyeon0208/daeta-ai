@@ -1,13 +1,13 @@
 import Link from 'next/link'
-import { DeadEnd } from '../shared/ui/BrandScreen'
-import ui from '../shared/ui/screen.module.css'
+import book from '../shared/ui/book.module.css'
+import { BookNotice } from '../shared/ui/BookScreen'
 
 export default function NotFound() {
   return (
-    <DeadEnd title="그런 화면이 없어요" text="링크가 잘리지 않았는지 단톡방에서 다시 확인해 주세요.">
-      <Link className={ui.button} href="/">
+    <BookNotice title="그런 화면이 없어요" text="링크가 잘리지 않았는지 다시 확인해 주세요.">
+      <Link className={book.button} href="/">
         첫 화면으로 가기
       </Link>
-    </DeadEnd>
+    </BookNotice>
   )
 }

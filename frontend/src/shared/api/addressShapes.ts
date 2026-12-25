@@ -2,5 +2,7 @@
 // Anything else could reach another address.
 export const isInviteCode = (value: unknown) => typeof value === 'string' && /^[A-Za-z0-9]+$/.test(value)
 
-export const isQuestionId = (value: unknown) =>
+export const isUuid = (value: unknown) =>
   typeof value === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)
+
+export const isQuestionId = isUuid

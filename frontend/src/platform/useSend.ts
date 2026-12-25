@@ -12,7 +12,7 @@ export function useSend() {
   const [sending, setSending] = useState(false)
   const [refusal, setRefusal] = useState<string | null>(null)
 
-  async function send<T>(action: () => Promise<ApiResult<T>>, onDone?: (value: T) => void, onRefused?: () => void) {
+  async function send<T>(action: () => Promise<ApiResult<T>>, onDone?: (value: T) => void, onRefused?: (code: string) => void) {
     setSending(true)
     setRefusal(null)
     const result = await action().catch(() => ({ ok: false, code: UNREACHABLE }) as const)
@@ -21,7 +21,7 @@ export function useSend() {
       onDone?.(result.value)
     } else {
       setRefusal(result.code)
-      onRefused?.()
+      onRefused?.(result.code)
     }
   }
 

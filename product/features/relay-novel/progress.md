@@ -1,0 +1,27 @@
+# relay-novel 진행 기록
+
+- 2026-12-25 task: T-013
+- 2026-12-25 reviewers: default (by hyeonjun)
+- 2026-12-25 approval: 제품 정책을 "다음 문장"으로 바꿈
+- 2026-12-25 risky: 새 데이터베이스 표와 동시에 쓰는 자리
+- 2026-12-25 인터뷰 생략: 누가, 왜, 무엇이 성공인지 대화에서 정했고 `product/PRODUCT.md`에 있다
+- 2026-12-25 review: plan 2 reviewers, 30 findings, 겹치는 것 포함 (고칠 것은 `cross-review.md`대로 고침, 나머지는 사람 확인이나 다음 작업)
+- 2026-12-26 approved: intent and acceptance (9 items) by hyeonjun
+- 2026-12-26 approval: 되돌리기 어려운 결정, 새 표 네 개
+- 2026-12-26 approval: 되돌리기 어려운 결정, 쿠키로만 사람을 알아보기
+- 2026-12-26 approval: 총 400자, 다른 소설 받기, 첫 문장 쓰기와 "웃겨요"는 다음 작업, 안전 기능 전에는 배포 안 함 (`product/PRODUCT.md`에 반영)
+- 2026-12-26 approval: design relay-novel
+- 2026-12-26 approval: 전문가 가이드 여섯 개를 새 정책에 맞게 바꿈 (`product/experts/`)
+- 2026-12-26 approved: implementation plan by hyeonjun
+- 2026-12-26 구현: PostgreSQL 18에서 확인. V3 적용. 10명이 동시에 눌러 있던 소설 10편을 하나씩 받음. 같은 사람 8번 동시에 자리 1개, 같은 문장 8번 동시에 같은 답. 30명이 750문장을 섞어 써서 84편 완성, 길이·순서·지은이 수가 어긋난 소설 0편
+- 2026-12-26 구현: 실제 Chrome에서 두 사람이 11문장으로 한 편을 완성. 개인정보 거절, 새로고침, 연결 끊김, 5번 넘기기 제한, 폭 320px에 글자 200% 확인. 화면은 `.pmaster/evidence/relay-novel/20261226-0055-drive/screenshots/`
+- 2026-12-26 구현 중 고친 것: 문장을 넣을 때 쿠키를 다시 쓰면 Next.js가 화면을 새로 그려 "한 문장 보탰어요"가 바로 사라짐. 쿠키는 자리를 받을 때만 늘린다 (시험 추가)
+- 2026-12-26 review: code 3 reviewers, 17 findings, 겹치는 것 포함 (여섯 가지 고침, 나머지는 이유와 함께 T-009·T-010·T-012로. `cross-review.md`)
+- 2026-12-26 구현: 고친 뒤 PostgreSQL 18의 동시 시험과 실제 Chrome의 한 편 완성, 늦은 문장을 다시 돌려 확인
+- 2026-12-26 judge: VERIFIED (content:2bce29b331c0)
+- 2026-12-26 self-correct: nothing due
+- 2026-12-26 구현: 사람 요청으로 휴대폰 확인. 폭 320~1920px 아홉 가지 크기에서 넘침과 44px보다 작은 버튼 없음. 자판의 전송 키로 보내기와 나눔명조를 더함
+- 2026-12-26 approval: 안전 기능보다 먼저 바로 공개 (사람 결정 "바로 공개하자", `product/PRODUCT.md`에 반영)
+- 2026-12-26 바뀐 점: 나눔명조와 "시간을 넘긴 소설도 1시간 주지 않기"는 처음 승인한 기획과 달라 `intent.md`를 고침. 사람 확인은 PR 병합 때 받는다
+- 2026-12-26 re-review: code 3 reviewers, 모두 CLEAR, 치명적인 것 없음 (문서 어긋남 세 가지를 고침)
+- 2026-12-26 re-review: CLEAR (content:63104d7b5717)

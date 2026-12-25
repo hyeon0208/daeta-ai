@@ -200,10 +200,170 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/novels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 완성된 소설을 새로 완성된 순서로 20편씩 본다 */
+        get: operations["getFinishedNovels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/novels/{novelId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 완성된 소설을 읽는다
+         * @description 쓴 사람 표를 함께 보내면 내 문장을 표시한다.
+         */
+        get: operations["getNovel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shelf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 내가 문장을 쓴 소설을 본다 */
+        get: operations["getShelf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/turns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 쓸 소설 하나와 5분을 받는다
+         * @description 잡고 있는 자리가 있으면 그대로 돌려준다.
+         */
+        post: operations["takeTurn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/turns/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 잡고 있는 자리를 다시 본다 */
+        get: operations["getCurrentTurn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/turns/{turnId}/sentence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 다음 문장을 쓴다
+         * @description 같은 자리로 같은 문장을 다시 보내면 처음과 같이 답한다.
+         */
+        post: operations["addSentence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/turns/{turnId}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 자리를 내놓고 다른 소설을 받는다
+         * @description 한 시간에 5번까지다.
+         */
+        post: operations["skipTurn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/writers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 쓰는 사람이 된다
+         * @description 표는 이때 한 번만 내준다.
+         */
+        post: operations["addWriter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AddSentenceRequest: {
+            text: string;
+        };
+        AddSentenceResponse: {
+            /** Format: int32 */
+            filledLength: number;
+            /** Format: uuid */
+            finishedNovelId?: string | null;
+        };
         AskQuestionRequest: {
             /** @enum {string} */
             department: "MOM_NAGGING" | "BOSS" | "DIALECT" | "FORTUNE" | "MEME";
@@ -261,6 +421,23 @@ export interface components {
             memberId: string;
             memberToken: string;
         };
+        NovelPageResponse: {
+            hasNext: boolean;
+            novels: components["schemas"]["NovelSummaryResponse"][];
+        };
+        NovelResponse: {
+            sentences: components["schemas"]["SentenceResponse"][];
+            title: string;
+            /** Format: int32 */
+            writerCount: number;
+        };
+        NovelSummaryResponse: {
+            /** Format: uuid */
+            novelId: string;
+            title: string;
+            /** Format: int32 */
+            writerCount: number;
+        };
         OpenBranchRequest: {
             ageConfirmed: boolean;
             branchName: string;
@@ -311,8 +488,27 @@ export interface components {
             substituteMemberId: string;
             substituteNickname: string;
         };
+        SentenceResponse: {
+            mine: boolean;
+            prepared: boolean;
+            text: string;
+        };
+        ShelfResponse: {
+            finished: components["schemas"]["NovelSummaryResponse"][];
+            writing: components["schemas"]["WritingNovelResponse"][];
+        };
         SubmitAnswerRequest: {
             text: string;
+        };
+        TurnResponse: {
+            /** Format: date-time */
+            endsAt: string;
+            /** Format: int32 */
+            filledLength: number;
+            lastTurn: boolean;
+            previousSentence: string;
+            /** Format: uuid */
+            turnId: string;
         };
         ViewerResponse: {
             asker: boolean;
@@ -323,6 +519,14 @@ export interface components {
             /** Format: uuid */
             guessedMemberId?: string | null;
             writing: boolean;
+        };
+        WriterResponse: {
+            writerToken: string;
+        };
+        WritingNovelResponse: {
+            /** Format: int32 */
+            filledLength: number;
+            mySentences: string[];
         };
     };
     responses: never;
@@ -592,6 +796,179 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    getFinishedNovels: {
+        parameters: {
+            query?: {
+                /** @description 이 소설보다 먼저 완성된 것부터 */
+                before?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NovelPageResponse"];
+                };
+            };
+        };
+    };
+    getNovel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                novelId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NovelResponse"];
+                };
+            };
+        };
+    };
+    getShelf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShelfResponse"];
+                };
+            };
+        };
+    };
+    takeTurn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TurnResponse"];
+                };
+            };
+        };
+    };
+    getCurrentTurn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TurnResponse"];
+                };
+            };
+        };
+    };
+    addSentence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                turnId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddSentenceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddSentenceResponse"];
+                };
+            };
+        };
+    };
+    skipTurn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                turnId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TurnResponse"];
+                };
+            };
+        };
+    };
+    addWriter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WriterResponse"];
                 };
             };
         };

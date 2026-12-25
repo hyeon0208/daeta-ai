@@ -1,0 +1,186 @@
+.covered {
+  display: grid;
+  gap: 17px;
+  padding: 10px 0 2px;
+}
+
+.covered i {
+  height: 9px;
+  background: var(--covered);
+}
+
+.covered i:first-child {
+  margin-left: 19px;
+}
+
+.covered i:last-child:not(:first-child) {
+  width: 62%;
+}
+
+.ending {
+  padding: 10px 0;
+  border: solid var(--ink);
+  border-width: 1px 0;
+  font: 20px/1.6 var(--serif);
+  text-align: center;
+}
+
+.paper {
+  display: block;
+  width: 100%;
+  min-height: 148px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: repeating-linear-gradient(transparent 0 36px, var(--line-strong) 36px 37px) local;
+  color: var(--ink);
+  font: 19px/37px var(--serif);
+  resize: none;
+  field-sizing: content;
+}
+
+.paper::placeholder {
+  color: #746d5e;
+}
+
+.count {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.count b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.contents h2 {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ink);
+  font: 400 18px/1.5 var(--serif);
+}
+
+.contents ol,
+.contents ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contents a {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 0;
+  font: 17px/1.6 var(--serif);
+}
+
+.dots {
+  flex: 1;
+  min-width: 16px;
+  border-bottom: 2px dotted var(--line-strong);
+  transform: translateY(-4px);
+}
+
+.writers {
+  color: var(--ink-soft);
+  font: 14px/1.6 var(--font);
+  white-space: nowrap;
+}
+
+.unfinished {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.end {
+  font: 18px/1.6 var(--serif);
+  text-align: center;
+}
+
+.copy {
+  display: grid;
+  gap: 8px;
+}
+
+.copy button {
+  border-radius: 3px;
+}
+
+/* Shown only when the browser refuses to copy: then CopyLink selects the link here. */
+.copy input:not(:focus) {
+  position: absolute;
+  width: 1px;
+  min-height: 0;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  clip-path: inset(50%);
+}
+
+.turning {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  width: 100%;
+  border-top: 1px solid var(--line);
+}
+
+.turning button {
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 15px var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.turning button:last-child {
+  text-align: right;
+}
+
+.turning button:disabled {
+  color: #7d7564;
+  cursor: default;
+}
+
+.forward,
+.backward {
+  display: contents;
+}
+
+.forward > *,
+.backward > * {
+  transform-origin: left center;
+  animation: forward 0.38s ease-out;
+}
+
+.backward > * {
+  animation-name: backward;
+}
+
+@keyframes forward {
+  from {
+    opacity: 0.2;
+    transform: perspective(1200px) rotateY(-55deg);
+  }
+}
+
+@keyframes backward {
+  from {
+    opacity: 0.2;
+    transform: perspective(1200px) rotateY(35deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .forward > *,
+  .backward > * {
+    animation: none;
+  }
+}
