@@ -12,11 +12,13 @@
 - [ ] T-007 [backend] 공개 직후: 위기 표현이 보이면 상담 창구 안내 -> depends: T-013 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat: 상담 창구 안내
 - [ ] T-008 [backend] 공개 직후: 자동 프로그램의 반복 요청 막기 (쿠키를 지우면 새 사람이 되어 혼자 이어 쓰거나 넘기기 제한을 피하는 것도 줄인다) -> depends: T-013 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat(be): 반복 요청 제한
 - [ ] T-009 [backend] 공개 뒤 30일 안에: 마지막 방문 30일 뒤 누가 썼는지 잇는 정보 지우기 (`sentence`, `turn`, `novel.last_writer_id` 세 곳을 함께 지운다. `turn.writer_id`는 지금 비울 수 없다. 쓰는 중인 소설에서 지우면 완성할 때 세는 지은이 수가 틀리므로 어떻게 셀지 정한다. `docs/adr/0008-relay-novel-tables-and-skip-locked.md`) -> depends: T-013 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat(be): 30일 뒤 삭제
-- [ ] T-010 [infra] 공개 배포: Vercel 한 프로젝트에 화면(Next.js)과 서버(Dockerfile), Neon 데이터베이스, 서버 API는 화면 서버만 부를 수 있게 하고(닉네임을 받는 예전 API가 남아 있다) 밖에서 부르면 거절되는지 확인, 로그 모으는 곳과 알림 정하기, 동시에 누르는 시험을 PostgreSQL에서 매번 돌리기(있던 소설을 나눠 주는지, 시계를 마이크로초로 읽기), 문장이 빠진 로그(`docs/adr/0004-omit-log-messages-at-one-output.md`)로 알 수 없는 상태(데이터베이스 연결 부족 등)를 볼 지표 정하기, 운영에서 API 문서 화면(springdoc)을 끌지 정하기, 화면 서버는 HTTPS여야 쿠키가 남고 앞단이 `x-forwarded-host`를 바꾸면 보내기가 거절되는 것 확인, 두 사람이 한 편을 완성하는 것을 브라우저로 매번 돌릴지, 쓰지 않는 `frontend/src/features/health`와 그 시험을 지울지 정하기 -> depends: T-013 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat: 배포와 운영 준비
+- [ ] T-014 [infra] 공개 뒤: 동시에 누르는 시험을 PostgreSQL에서 매번 돌리기(있던 소설을 나눠 주는지, 시계를 마이크로초로 읽기), 로그 오래 모으는 곳과 알림, 문장이 빠진 로그(`docs/adr/0004-omit-log-messages-at-one-output.md`)로 알 수 없는 상태를 볼 지표, 두 사람이 한 편을 완성하는 것을 브라우저로 매번 돌릴지, 쓰지 않는 `frontend/src/features/health`와 그 시험을 지울지 정하기 -> depends: T-010 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat: 운영 준비
 - [ ] T-011 [backend] 이용자가 첫 문장 쓰기, 완성작에 "웃겨요" -> depends: T-013 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat: 첫 문장 쓰기와 웃겨요
 - [ ] T-012 [backend] 공개 직후: 예전 놀이(지점, 질문, 대타, 맞히기)의 코드, 시험, 표, 화면, 주제 문서 걷어 내기 (승인된 기준과 시험을 지우므로 사람 승인이 필요하다. 그때까지 닉네임을 받는 API는 밖에서 부를 수 없게 서버를 화면 서버 뒤에만 둔다) -> depends: T-013 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: refactor: 예전 놀이 걷어 내기
 
 ## In Progress
+
+- [ ] T-010 [infra] 공개 배포: Vercel 한 프로젝트에 화면과 숨긴 서버, Neon 데이터베이스 -> depends: T-013 -> files: vercel.json, backend/Dockerfile, backend/src/main/resources/application-prod.yml, backend/src/test/, frontend/vercel.test.ts, frontend/src/shared/api/, .env.example, PLAN.md, README.md, docs/, product/features/, TASKS.md -> verify: `product/features/public-deploy/acceptance.json` -> feature: public-deploy -> skill: pmx-run -> commit: feat: Vercel 공개 배포
 
 ## Completed
 

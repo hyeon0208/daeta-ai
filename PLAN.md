@@ -12,8 +12,8 @@ daeta-ai의 기술·플랫폼 결정을 적는다. 제품 정책은 `product/PRO
 | DB | PostgreSQL (`daeta_ai`) | — | — |
 | 프론트엔드 | Next.js (experimental) (`frontend/`) | — | — |
 | 디자인 | AI design page (`frontend/design/<feature>/`, `design-sync`) | — | — |
-| 인프라 | 없음 | — | — |
-| 호스팅 | 정할 것 | — | — |
-| Git 모드 | `fast (mergeInto main, needPR false, autoCommit false, autoPush false)` (`docs/configuration.md` 참고) | — | — |
+| 인프라 | Vercel 서비스 두 개(`vercel.json`), 데이터베이스는 Neon PostgreSQL 싱가포르 | 18 | [0010](docs/adr/0010-vercel-services-and-neon.md) |
+| 호스팅 | Vercel (Hobby, `main` 병합 시 배포) | — | [0010](docs/adr/0010-vercel-services-and-neon.md) |
+| Git 모드 | `custom (mergeInto main, needPR true, autoCommit true, autoPush true)` (`docs/configuration.md` 참고) | — | — |
 | 문서 언어 | `ko` | — | — |
 

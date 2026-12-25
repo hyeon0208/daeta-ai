@@ -9,6 +9,7 @@
 | 문서 | 언제 읽나 |
 |---|---|
 | [지점과 구성원](topics/branch-members.md) | Read when changing how a branch is opened or joined, how members are recognized, what text is refused, or what is logged. |
+| [배포](topics/deployment.md) | Read when changing how the service is deployed to Vercel, how the API server reaches its database there, how long a sleeping server takes to wake, or how the operator hides bad text and rolls back. |
 | [질문부터 정체 공개까지](topics/question-round.md) | Read when changing how a question is asked, claimed, answered, guessed or revealed, how scores are counted, or what members see before the reveal. |
 | [이어 쓰는 소설](topics/relay-novel.md) | Read when changing how a turn in a relay novel is taken, skipped or written, how a novel ends, what is hidden until then, how writers are recognized, or the screens of the novel. |
 | [한 판의 화면](topics/round-screens.md) | Read when changing the screens of a round, how they stay in step, where the member token and drafts are kept, or what the screen server sends and logs. |
@@ -26,3 +27,4 @@
 | [0007 화면은 첫 모습만 서버가 그리고, 그 뒤에는 JSON을 5초마다 읽는다](adr/0007-screens-read-json-every-five-seconds.md) | Read when you wonder why the screens read JSON every five seconds instead of refreshing the page or holding a connection open, or want to change how they follow what others do. |
 | [0008 이어 쓰는 소설은 표 네 개에 두고, 빈 소설은 SKIP LOCKED로 고른다](adr/0008-relay-novel-tables-and-skip-locked.md) | Read when you wonder why a relay novel has writer, novel, turn and sentence tables and picks a novel with SKIP LOCKED, or want to change either. |
 | [0009 소설을 쓴 사람은 계정 없이 쿠키로만 알아본다](adr/0009-writer-cookie-without-account.md) | Read when you wonder why a writer of a relay novel is only a cookie with no account or way back, or want to add sign-in or recovery. |
+| [0010 화면과 서버는 Vercel 한 프로젝트에, 데이터베이스는 Neon 싱가포르에 둔다](adr/0010-vercel-services-and-neon.md) | Read when you wonder why the screens and the API server run in one Vercel project with a Neon database in Singapore, or want to move either. |

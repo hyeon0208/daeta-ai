@@ -1,0 +1,20 @@
+# Vercel에서 뜨는 서버. SPRING_PROFILES_ACTIVE=vercel로 켠다. PG로 시작하는 값은 Vercel에 연결한 Neon이 넣어 준다.
+spring:
+  datasource:
+    # 접속을 모아 쓰는 주소(PgBouncer)로는 Flyway의 잠금이 풀릴 수 있어 직접 붙는다.
+    url: jdbc:postgresql://${PGHOST_UNPOOLED}/${PGDATABASE}?sslmode=require
+    username: ${PGUSER}
+    password: ${PGPASSWORD}
+    hikari:
+      # 직접 붙는 연결은 수가 적고, 서버가 여러 개로 늘 수 있다.
+      maximum-pool-size: 5
+
+server:
+  # Vercel은 컨테이너의 80번으로 요청을 보낸다.
+  port: 80
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

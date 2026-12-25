@@ -63,13 +63,13 @@ describe('callApi', () => {
     expect(log.mock.calls).toEqual([[line]])
   })
 
-  it('waits eight seconds at most', async () => {
+  it('waits twenty-five seconds at most', async () => {
     const limit = vi.spyOn(AbortSignal, 'timeout')
     api.mockResolvedValue(Response.json({}))
 
     await call()
 
-    expect(limit).toHaveBeenCalledWith(8_000)
+    expect(limit).toHaveBeenCalledWith(25_000)
     expect(api.mock.calls[0][1].signal).toBe(limit.mock.results[0].value)
   })
 })

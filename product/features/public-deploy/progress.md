@@ -11,3 +11,5 @@
 - 2026-12-26 approval: Vercel의 Beta 기능(여러 서비스, 컨테이너)을 쓴다
 - 2026-12-26 approval: 공개하면 바로 널리 알린다. 나쁜 글은 하루 한 번보다 자주 직접 살핀다
 - 2026-12-26 approved: implementation plan by hyeonjun
+- 2026-12-26 iteration 1: 시험 네 개가 실패하는 것을 보고 커밋한 뒤 구현. 화면 시험 229개, 서버 시험, `npm run check` 통과
+- 2026-12-26 손 확인: 만든 이미지를 CPU 1개, 2GB로 띄워 암호화를 켠 새 PostgreSQL 18에 붙임. 표 세 개 적용, 연결 5개 모두 TLS 1.3, 80번에서 답함, API 문서 주소는 404. 깨는 시간 2.9~4.2초 (네 번)

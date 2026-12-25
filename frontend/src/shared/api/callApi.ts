@@ -3,7 +3,8 @@ import 'server-only'
 import { UNREACHABLE, type ApiResult } from './apiResult'
 import { baseUrl } from './client'
 
-const LONGEST_WAIT_MS = 8_000
+// The first call after a quiet while waits for the server and its database to wake up.
+const LONGEST_WAIT_MS = 25_000
 const TRACE_ID = /^[\w-]{1,64}$/
 
 /** `path` starts after `/api/v1`. */
@@ -14,7 +15,7 @@ export async function callApi<T>(
 ): Promise<ApiResult<T>> {
   let response: Response
   try {
-    response = await fetch(`${baseUrl()}/api/v1${path}`, {
+    response = await fetch(`${baseUrl().replace(/\/$/, '')}/api/v1${path}`, {
       method,
       headers: {
         ...(token && { authorization: `Bearer ${token}` }),
