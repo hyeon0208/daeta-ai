@@ -24,6 +24,7 @@ const asSubstitute = { ...examples.answeringSubstitute.value, askerNickname }
 const asFriend = { ...examples.answeringOther.value, askerNickname }
 const BRANCH = `/b/${INVITE_CODE}`
 const QUESTION = `${BRANCH}/q/${asFriend.questionId}`
+const UNREADABLE = `${BRANCH}/q/%E0%A4%A`
 
 const branch: Schemas['BranchResponse'] = {
   branchName: '수요일 야식방',
@@ -187,7 +188,7 @@ it('says nothing about the branch when the API fails, and writes one line about 
 it('survives odd requests', async () => {
   for (const path of [
     `/b/${INVITE_CODE}%2F..%2F..%2Fhealth`,
-    `/b/${INVITE_CODE}/q/%E0%A4%A`,
+    UNREADABLE,
     `/b/${INVITE_CODE}/q/1`,
     `/b/${INVITE_CODE}/q/1/latest`,
     `/b/${INVITE_CODE}/nothing`,
@@ -205,7 +206,7 @@ it('never sent the member token anywhere but in Set-Cookie, nor the address of a
   for (const { path, headers, body } of seen) {
     for (const token of tokens) assert.ok(!(headers + body).includes(token), `${path} holds the token`)
     // Next.js itself refuses an address it cannot decode with these words, before any header of ours.
-    if (body === 'Internal Server Error') continue
+    if (path === UNREADABLE && body === 'Internal Server Error') continue
     assert.ok(headers.includes('["referrer-policy","no-referrer"]'), `${path} has no Referrer-Policy`)
   }
   for (const file of globSync('.next/static/**/*.js')) {
