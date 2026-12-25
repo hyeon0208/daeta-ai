@@ -8,7 +8,6 @@
 
 ## Planned
 
-- [ ] T-005 [frontend] 화면: 지점 열기부터 정체 공개까지 AI 채팅 모양 화면 (폼으로 보낸 줄바꿈은 CRLF 두 글자로 세어 화면의 300자가 거절되므로 보내기 전에 LF로 바꾼다. getQuestion의 INVALID_REQUEST와 BAD_REQUEST는 없는 질문처럼 보여 준다) -> depends: T-004 -> files: frontend/, product/features/first-round-screen/, docs/topics/, docs/INDEX.md, TASKS.md -> verify: `product/features/first-round/criteria/T-005.json` 초안을 옮긴 `acceptance.json` (계획: `product/features/first-round/implementation.md`) -> feature: first-round-screen -> skill: pmx-run -> commit: feat(fe): 첫 판 화면
 - [ ] T-006 [backend] 지인 시험 전: 신고하면 가리기, 지점장의 글 삭제와 내보내기 (질문을 지우면 점수도 없어지고, 응답은 질문한 사람과 대타가 구성원 목록에 있다고 본다. `docs/topics/question-round.md`. 구성원을 지우려면 question의 asker_id·substitute_id와 guess의 guesser_id·picked_id에 인덱스를 더한다. branch와 question 패키지가 서로 부르므로 지점 쪽에서 질문 서비스를 부르기 전에 방향을 정리한다. 점수에 드는지를 guess에 적을지 `docs/adr/0006-guess-table-and-summed-scores.md`) -> depends: T-005 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat: 신고와 내보내기
 - [ ] T-007 [backend] 지인 시험 전: 위기 표현이 보이면 상담 창구 안내 -> depends: T-005 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat: 상담 창구 안내
 - [ ] T-008 [backend] 지인 시험 전: 자동 프로그램의 반복 요청 막기 -> depends: T-005 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat(be): 반복 요청 제한
@@ -18,6 +17,8 @@
 - [ ] T-012 [frontend] 외부 공개 전: 닉네임을 숨긴 결과 카드 저장과 공유 -> depends: T-005 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat(fe): 결과 카드
 
 ## In Progress
+
+- [ ] T-005 [frontend] 화면: 지점 열기부터 정체 공개까지 AI 채팅 모양 화면 (폼으로 보낸 줄바꿈은 CRLF 두 글자로 세어 화면의 300자가 거절되므로 보내기 전에 LF로 바꾼다. getQuestion의 INVALID_REQUEST와 BAD_REQUEST는 없는 질문처럼 보여 준다) -> depends: T-004 -> files: frontend/, product/features/first-round-screen/, docs/topics/, docs/adr/, docs/INDEX.md, TASKS.md -> verify: `product/features/first-round/criteria/T-005.json` 초안을 옮긴 `acceptance.json` (계획: `product/features/first-round/implementation.md`) -> feature: first-round-screen -> skill: pmx-run -> commit: feat(fe): 첫 판 화면
 
 ## Completed
 
