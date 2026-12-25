@@ -16,7 +16,8 @@ const nowOnServer = (question: ReturnType<typeof questionExample>) =>
 
 type Example = Parameters<typeof questionExample>[0]
 const show = (name: Example) => render(<QuestionScreen inviteCode={INVITE_CODE} first={readAt(questionExample(name))} />)
-const answer = () => screen.getByLabelText('답변')
+const answer = () => screen.getByRole('textbox', { name: '답변' })
+const findAnswer = () => screen.findByRole('textbox', { name: '답변' })
 const write = (text: string) => fireEvent.change(answer(), { target: { value: text } })
 const send = () => fireEvent.click(screen.getByRole('button', { name: 'AI인 척 보내기' }))
 
@@ -46,7 +47,7 @@ describe('taking the seat', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '대타 서기' }))
 
-    expect(await screen.findByLabelText('답변')).toBeInTheDocument()
+    expect(await findAnswer()).toBeInTheDocument()
     expect(claim.mock.calls).toEqual([[INVITE_CODE, QUESTION_ID]])
     // The seat is due at 12:12:00 and the server says it is 12:02:19.
     expect(screen.getByRole('timer')).toHaveTextContent('9:41')
@@ -71,7 +72,7 @@ describe('taking the seat', () => {
     fireEvent.click(screen.getByRole('button', { name: '대타 서기' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('대타가 먼저 정해졌어요.')
-    expect(screen.queryByRole('button', { name: '대타 서기' })).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('button')).not.toBeInTheDocument())
   })
 
   it('shows everyone else that the AI is writing, and nothing more', () => {
@@ -143,7 +144,7 @@ describe('writing the answer', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: '다시 대타 서기' }))
 
-    expect(await screen.findByLabelText('답변')).toHaveValue('이불부터 개.')
+    expect(await findAnswer()).toHaveValue('이불부터 개.')
   })
 
   it('shows the text I had when a friend took the seat after me', async () => {
@@ -153,9 +154,10 @@ describe('writing the answer', () => {
     write('이불부터 개.')
     send()
 
-    expect(await screen.findByText('이불부터 개.')).toBeInTheDocument()
-    expect(await screen.findByRole('alert')).toHaveTextContent('자리가 풀려서 보내지 못했어요.')
-    expect(screen.queryByRole('button', { name: /대타 서기/ })).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('textbox')).not.toBeInTheDocument())
+    expect(screen.getByText('이불부터 개.')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('자리가 풀려서 보내지 못했어요.')
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('brings the text back after a reload', () => {

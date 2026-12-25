@@ -1,0 +1,650 @@
+/* The look of frontend/design/first-round-screen/. Red belongs to a revealed substitute only. */
+
+/* Screen: one column of 640px */
+.top,
+.page,
+.offline {
+  padding-inline: max(20px, calc(50% - 300px));
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  border-bottom: 1px solid var(--line);
+}
+
+.top a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.top h1 {
+  padding-block: 10px;
+  font-size: 18px;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+.page {
+  display: grid;
+  gap: 28px;
+  padding-block: 24px 40px;
+}
+
+.page h1 {
+  font-size: 26px;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+
+.page h1.small {
+  font-size: 20px;
+}
+
+.page h2 {
+  font-size: 18px;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+.page h2.big {
+  font-size: 22px;
+}
+
+.step {
+  display: grid;
+  gap: 28px;
+  outline: none;
+}
+
+.step:empty {
+  display: none;
+}
+
+.stack,
+.tightStack {
+  display: grid;
+  gap: 12px;
+}
+
+.tightStack {
+  gap: 6px;
+}
+
+.between {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.soft {
+  color: var(--ink-soft);
+}
+
+.note {
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* For screen readers only */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Name tag */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.greeting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tag {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 28px;
+  padding: 5px 9px 1px;
+  border: 1.5px solid var(--ink);
+  border-radius: 5px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.tag::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 10px;
+  height: 3px;
+  margin-left: -5px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.nameTag {
+  border-color: var(--reveal);
+  background: var(--reveal);
+  color: #fff;
+  letter-spacing: 0;
+  animation: turn 0.5s 0.4s both;
+}
+
+/* The tag of the AI lies over the name until the tag has turned halfway. */
+.nameTag::after {
+  content: "AI";
+  content: "AI" / "";
+  position: absolute;
+  inset: -1.5px;
+  display: grid;
+  place-items: center;
+  padding-top: 4px;
+  border: 1.5px solid var(--ink);
+  border-radius: 5px;
+  background: linear-gradient(var(--ink), var(--ink)) center 3px / 10px 3px no-repeat var(--paper);
+  color: var(--ink);
+  animation: uncover 0.5s 0.4s both;
+}
+
+@keyframes turn {
+  50% {
+    transform: rotateX(90deg);
+  }
+}
+
+@keyframes uncover {
+  0%,
+  49.9% {
+    opacity: 1;
+  }
+
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Talk */
+.talk {
+  display: grid;
+  gap: 20px;
+}
+
+.asked {
+  justify-self: end;
+  max-width: 85%;
+  padding: 12px 16px;
+  border-radius: 18px 18px 4px 18px;
+  background: var(--bubble);
+  font-size: 17px;
+  white-space: pre-wrap;
+}
+
+.reply {
+  display: grid;
+  gap: 10px;
+}
+
+.by {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.text {
+  font-size: 17px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.dots {
+  display: inline-flex;
+  gap: 5px;
+  padding: 8px 0;
+}
+
+.dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink);
+  animation: wait 1.2s infinite;
+}
+
+.dots i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.dots i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes wait {
+  0%,
+  60%,
+  100% {
+    opacity: 0.25;
+  }
+
+  30% {
+    opacity: 1;
+  }
+}
+
+/* Fields: 16px or more, or iOS zooms in on focus */
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field > span {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.field > .note {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.input,
+.select {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+.select {
+  padding: 0 10px;
+}
+
+.input::placeholder,
+.write::placeholder {
+  color: #75726b;
+  opacity: 1;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.check input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.box {
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+}
+
+.box:has(.write:focus-visible) {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.write {
+  width: 100%;
+  min-height: 72px;
+  max-height: 50vh;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 17px/1.6 var(--font);
+  field-sizing: content;
+  resize: none;
+}
+
+.tall {
+  min-height: 160px;
+}
+
+.legend {
+  margin-bottom: 8px;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.choice {
+  position: relative;
+  display: grid;
+}
+
+.choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 22px;
+  font-size: 15px;
+}
+
+.pick .chip {
+  min-height: 48px;
+  border-radius: 12px;
+}
+
+.choice input:checked + .chip {
+  padding: 0 13px;
+  border: 2px solid var(--ink);
+  font-weight: 700;
+}
+
+.choice input:checked + .chip::before {
+  content: "✓";
+  content: "✓" / "";
+  margin-right: 6px;
+}
+
+.choice input:focus-visible + .chip {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.send {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.send .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.count {
+  color: var(--ink-soft);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* Buttons and links */
+.button,
+.wideButton,
+.plainButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--ink);
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff;
+  font: 600 16px var(--font);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.wideButton {
+  width: 100%;
+}
+
+.plainButton {
+  border-color: var(--line-strong);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.button:disabled,
+.wideButton:disabled,
+.plainButton:disabled {
+  border-color: var(--off);
+  background: var(--off);
+  color: var(--off-ink);
+  cursor: default;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+/* Notices */
+.rules {
+  display: grid;
+  gap: 6px;
+  padding-left: 18px;
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.alert {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.alert::before {
+  content: "!";
+  content: "!" / "";
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+.offlineRegion {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.offline {
+  padding-block: 10px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+}
+
+.panel {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bubble);
+}
+
+/* The region for the news about copying stays on the page while it is empty. */
+.panel > .note:empty {
+  margin-top: -10px;
+}
+
+.timer {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Lists */
+.list,
+.people {
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.list li,
+.people li {
+  border-bottom: 1px solid var(--line);
+}
+
+.list a {
+  display: grid;
+  gap: 2px;
+  min-height: 64px;
+  padding: 12px 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.listText {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 600;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.listMeta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.listMeta b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.listMeta > :last-child {
+  white-space: nowrap;
+}
+
+.people li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.people small {
+  margin-left: 4px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+/* The reveal */
+.page h2.who {
+  font-size: 24px;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+
+.who b {
+  color: var(--reveal);
+}
+
+.result {
+  display: grid;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.result div {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 12px;
+}
+
+.result dt {
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+
+.result dd {
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nameTag {
+    animation: none;
+  }
+
+  .nameTag::after {
+    display: none;
+  }
+
+  .dots i {
+    animation: none;
+    opacity: 0.6;
+  }
+}

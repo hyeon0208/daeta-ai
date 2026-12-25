@@ -1,0 +1,51 @@
+:root {
+  --ink: #1b1b1a;
+  --ink-soft: #5e5c57;
+  --line: #dfddd6;
+  --line-strong: #8f8c84;
+  --paper: #ffffff;
+  --bubble: #f3f2ee;
+  --off: #e9e7e1;
+  --off-ink: #6d6a63;
+  --reveal: #c8321b;
+  --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  color-scheme: light;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+h1,
+h2,
+p,
+ul,
+dl,
+dd,
+fieldset,
+legend {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.6 var(--font);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}

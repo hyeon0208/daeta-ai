@@ -74,7 +74,7 @@ body { margin: 0; background: #d9d7d0; color: var(--ink); font: 16px/1.6 var(--f
 .write.tall { min-height: 160px; }
 .legend { margin-bottom: 8px; font-size: 14px; color: var(--ink-soft); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 22px; font-size: 15px; }
+.chip { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 22px; font-size: 15px; }
 .chip.on { border: 2px solid var(--ink); padding: 0 13px; font-weight: 700; }
 .chip.on::before { content: "✓"; margin-right: 6px; }
 .send { display: flex; align-items: end; justify-content: space-between; gap: 10px; }
@@ -110,7 +110,7 @@ body { margin: 0; background: #d9d7d0; color: var(--ink); font: 16px/1.6 var(--f
 .people li { display: flex; justify-content: space-between; min-height: 44px; align-items: center; }
 .people small { font-size: 13px; color: var(--ink-soft); margin-left: 6px; }
 .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.pick .chip { justify-content: center; border-radius: 12px; min-height: 48px; }
+.pick .chip { border-radius: 12px; min-height: 48px; }
 .result { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--line); }
 .result div { display: grid; grid-template-columns: 84px 1fr; gap: 12px; }
 .result dt { color: var(--ink-soft); font-size: 15px; }
@@ -235,7 +235,7 @@ body { margin: 0; background: #d9d7d0; color: var(--ink); font: 16px/1.6 var(--f
 <h2>3. 지점 <code>/b/{초대 코드}</code></h2>
 <div class="row">
 
-<section class="shot" id="branch-waiting"><h3>네 명이 안 모였을 때</h3><div class="phone">
+<section class="shot" id="branch-waiting"><h3>네 명이 안 모였을 때, 링크를 복사한 뒤</h3><div class="phone">
   <div class="top"><h1>수요일 야식방</h1></div>
   <div class="page">
     <div class="stack">
@@ -244,6 +244,7 @@ body { margin: 0; background: #d9d7d0; color: var(--ink); font: 16px/1.6 var(--f
         <p>초대 링크를 단톡방에 올려 주세요.</p>
         <input class="input" readonly value="https://daeta.example/b/7Kq2mXv9Rt4LpZ8nWc3Yb6" aria-label="초대 링크">
         <button class="btn">초대 링크 복사</button>
+        <p class="note">복사했어요. 단톡방에 붙여 넣어 주세요.</p>
       </div>
     </div>
     <div class="stack">
@@ -511,6 +512,10 @@ body { margin: 0; background: #d9d7d0; color: var(--ink); font: 16px/1.6 var(--f
   <div class="top"><span class="brand">대타 <span class="tag">AI</span></span></div>
   <div class="page"><div class="stack"><h1>그런 질문이 없어요</h1><p class="soft">질문 링크가 잘리지 않았는지 확인하거나 지점에서 찾아보세요.</p><a class="btn" href="#">지점으로 가기</a></div></div>
 </div></section>
+<section class="shot" id="missing-page"><h3>없는 주소</h3><div class="phone short">
+  <div class="top"><span class="brand">대타 <span class="tag">AI</span></span></div>
+  <div class="page"><div class="stack"><h1>그런 화면이 없어요</h1><p class="soft">링크가 잘리지 않았는지 단톡방에서 다시 확인해 주세요.</p><a class="btn" href="#">첫 화면으로 가기</a></div></div>
+</div></section>
 <section class="shot" id="failed"><h3>서버가 답하지 않을 때</h3><div class="phone short">
   <div class="top"><span class="brand">대타 <span class="tag">AI</span></span></div>
   <div class="page"><div class="stack"><h1>화면을 불러오지 못했어요</h1><p class="soft">잠시 뒤에 다시 시도해 주세요.</p><button class="btn">다시 시도하기</button></div></div>
@@ -540,10 +545,14 @@ body { margin: 0; background: #d9d7d0; color: var(--ink); font: 16px/1.6 var(--f
 <li>연결이 끊기면 맨 위에 알리고 마지막 내용은 그대로 둔다.</li>
 <li>남은 시간은 답 쓰기에서 초까지, 공개까지는 분까지 보인다. 공개 시각이 지나면 "곧 정체가 공개돼요"가 된다.</li>
 <li>자리를 놓쳤는데 다른 친구가 섰으면 다시 서기 버튼 대신 "대타가 정해졌어요"와 쓰던 글이 나온다.</li>
+<li>둘이 함께 눌러 늦은 사람에게는 "대타가 먼저 정해졌어요. 답이 올라오면 누구인지 맞혀 보세요."만 보인다.</li>
+<li>지점 화면의 질문 상태는 대타 구하는 중, 답 쓰는 중, 맞히는 중, 정체 공개됨, 답 없이 닫힘이다.</li>
+<li>늦게 들어온 사람의 결과에는 "늦게 들어와서 이번 판은 점수가 없어요."가 붙는다. 고르지 않은 사람과 대타에게는 "나는" 줄이 없다.</li>
 </ul>
 <h3>말</h3>
 <ul>
 <li>지점 이름과 닉네임은 사용자가 정하므로 뒤에 "은/는", "이/가"를 붙이지 않는다. "수요일 야식방에", "준호 님이"처럼 어떤 이름에도 맞는 말만 쓴다.</li>
+<li>메신저가 링크 아래에 보여 주는 말은 어느 지점이든 같다. 메신저는 구성원이 아니라서 지점 이름도 넣지 않는다.</li>
 </ul>
 <h3>대타를 숨기는 것</h3>
 <ul>
