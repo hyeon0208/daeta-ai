@@ -137,13 +137,18 @@ class AskQuestionTest : BaseQuestionTest() {
         }
 
         given("한 사람이 동시에 다섯 번 올리면") {
-            val branch = branchOf(4)
-            val answers = atOnce(5) { branch.ask(branch.asker) }
+            // 한 번으로는 우연히 차례대로 끝날 수 있어 여러 지점에서 되풀이한다.
+            val rounds = List(10) {
+                val branch = branchOf(4)
+                branch to atOnce(5) { branch.ask(branch.asker) }
+            }
 
             then("하나만 된다") {
-                answers.count { it.status == 201 } shouldBe 1
-                answers.filter { it.status != 201 }.forEach { it.shouldRefuse(409, "OPEN_QUESTION_EXISTS") }
-                branch.branch(branch.asker).read<List<Any>>("$.questions") shouldHaveSize 1
+                rounds.forEach { (branch, answers) ->
+                    answers.count { it.status == 201 } shouldBe 1
+                    answers.filter { it.status != 201 }.forEach { it.shouldRefuse(409, "OPEN_QUESTION_EXISTS") }
+                    branch.branch(branch.asker).read<List<Any>>("$.questions") shouldHaveSize 1
+                }
             }
         }
     }

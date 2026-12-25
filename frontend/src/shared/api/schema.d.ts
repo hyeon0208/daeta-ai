@@ -72,6 +72,117 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/branches/{inviteCode}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 질문을 올린다 */
+        post: operations["askQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/branches/{inviteCode}/questions/{questionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 질문 하나를 지금 단계대로 본다 */
+        get: operations["getQuestion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/branches/{inviteCode}/questions/{questionId}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 대타가 답을 낸다 */
+        post: operations["submitAnswer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/branches/{inviteCode}/questions/{questionId}/guess": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 대타가 누구였는지 한 번 고른다
+         * @description 대타가 불러도 똑같이 성공하고, 점수와 '모두 골랐다'에는 넣지 않는다. 모두 고르면 응답이 바로 REVEALED다.
+         */
+        post: operations["submitGuess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/branches/{inviteCode}/questions/{questionId}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 질문한 사람이 먼저 공개한다
+         * @description 이미 공개됐으면 그대로 성공한다.
+         */
+        post: operations["revealSubstitute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/branches/{inviteCode}/questions/{questionId}/substitute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 대타 자리에 선다
+         * @description 이미 내가 서 있으면 그대로 성공한다.
+         */
+        post: operations["claimSubstitute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -93,6 +204,17 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AskQuestionRequest: {
+            /** @enum {string} */
+            department: "MOM_NAGGING" | "BOSS" | "DIALECT" | "FORTUNE" | "MEME";
+            /** @enum {string|null} */
+            revealDelay?: "TEN_MINUTES" | "ONE_HOUR" | "ONE_DAY" | null;
+            text: string;
+        };
+        AskQuestionResponse: {
+            /** Format: uuid */
+            questionId: string;
+        };
         BranchResponse: {
             branchName: string;
             canAsk: boolean;
@@ -102,6 +224,15 @@ export interface components {
             /** Format: uuid */
             myMemberId: string;
             questions: components["schemas"]["QuestionSummaryResponse"][];
+        };
+        CandidateResponse: {
+            /** Format: uuid */
+            memberId: string;
+            nickname: string;
+        };
+        GuessRequest: {
+            /** Format: uuid */
+            memberId: string;
         };
         HealthResponse: {
             status: string;
@@ -135,6 +266,28 @@ export interface components {
             branchName: string;
             nickname: string;
         };
+        QuestionResponse: {
+            /** Format: date-time */
+            answerDueAt?: string | null;
+            answerText?: string | null;
+            askerNickname: string;
+            candidates: components["schemas"]["CandidateResponse"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** @enum {string} */
+            department: "MOM_NAGGING" | "BOSS" | "DIALECT" | "FORTUNE" | "MEME";
+            /** Format: uuid */
+            questionId: string;
+            reveal?: components["schemas"]["RevealResponse"] | null;
+            /** @enum {string} */
+            revealDelay: "TEN_MINUTES" | "ONE_HOUR" | "ONE_DAY";
+            /** Format: date-time */
+            revealDueAt?: string | null;
+            /** @enum {string} */
+            status: "WAITING" | "ANSWERING" | "GUESSING" | "REVEALED" | "CLOSED";
+            text: string;
+            viewer: components["schemas"]["ViewerResponse"];
+        };
         QuestionSummaryResponse: {
             askerNickname: string;
             /** Format: date-time */
@@ -146,6 +299,30 @@ export interface components {
             /** @enum {string} */
             status: "WAITING" | "ANSWERING" | "GUESSING" | "REVEALED" | "CLOSED";
             text: string;
+        };
+        RevealResponse: {
+            correctNicknames: string[];
+            /** Format: int32 */
+            fooledCount: number;
+            myGuessCorrect?: boolean | null;
+            /** Format: date-time */
+            revealedAt: string;
+            /** Format: uuid */
+            substituteMemberId: string;
+            substituteNickname: string;
+        };
+        SubmitAnswerRequest: {
+            text: string;
+        };
+        ViewerResponse: {
+            asker: boolean;
+            canClaim: boolean;
+            canGuess: boolean;
+            canReveal: boolean;
+            counted: boolean;
+            /** Format: uuid */
+            guessedMemberId?: string | null;
+            writing: boolean;
         };
     };
     responses: never;
@@ -246,6 +423,155 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MembershipResponse"];
+                };
+            };
+        };
+    };
+    askQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inviteCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskQuestionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskQuestionResponse"];
+                };
+            };
+        };
+    };
+    getQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inviteCode: string;
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionResponse"];
+                };
+            };
+        };
+    };
+    submitAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inviteCode: string;
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitAnswerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionResponse"];
+                };
+            };
+        };
+    };
+    submitGuess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inviteCode: string;
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuessRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionResponse"];
+                };
+            };
+        };
+    };
+    revealSubstitute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inviteCode: string;
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionResponse"];
+                };
+            };
+        };
+    };
+    claimSubstitute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inviteCode: string;
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionResponse"];
                 };
             };
         };

@@ -35,6 +35,11 @@ flowchart TD
 - 표를 만드는 SQL은 `backend/src/main/resources/db/migration/`에 있다. 테스트는 H2가 엔티티로 표를 만들어서 이 SQL을 보지 않는다. 바꾸면 PostgreSQL에 띄워 확인한다.
 - 왜 두 표이고 왜 잠그나: `docs/adr/0003-branch-tables-and-row-lock.md`
 
+## 지점 화면(getBranch)
+
+- 질문 목록, 점수, `canAsk`는 `QuestionReadService`가 준다. 지금 시각은 한 번만 읽어 셋이 같은 순간을 본다.
+- 질문을 구성원보다 먼저 읽는다. 거꾸로 읽으면 그사이 들어와 질문한 사람을 찾지 못한다.
+
 ## 구성원 알아보기
 
 - 열거나 들어올 때 구성원 표를 한 번만 내주고 SHA-256 해시만 저장한다(`MemberToken`). 왜: `docs/adr/0001-branch-member-token.md`
@@ -42,15 +47,16 @@ flowchart TD
 
 ## 글 거르기
 
-- 글을 받는 필드에는 `@NoPersonalInfo`를, 이름에는 `@OneLineName`도 붙인다. 둘 다 `VisibleText`로 모양을 맞추고 보이지 않는 글자(유니코드 Default_Ignorable_Code_Point와 빈 점자)를 뺀 다음 본다. 이름에는 글자, 숫자, 기호가 하나는 있어야 한다.
+- 글을 받는 필드에는 `@NoPersonalInfo`를, 이름에는 `@OneLineName`, 질문과 답에는 `@MultiLineText`(줄바꿈과 탭은 되고 나머지는 이름과 같은 조건)도 붙인다. 셋 다 `VisibleText`로 모양을 맞추고 보이지 않는 글자(유니코드 Default_Ignorable_Code_Point와 빈 점자)를 뺀 다음 본다. 이름에는 글자, 숫자, 기호가 하나는 있어야 한다.
 - 전화번호의 구분 기호에는 줄표나 세로줄 대신 쓰는 ㅡ, ー, 一, ㅣ, 丨도 넣는다. 아랍 숫자처럼 다른 나라 글자로 쓴 숫자는 0~9로 바꿔서 본다. 이 바꾸기는 검사에만 쓰고 저장하는 값과 `nickname_key`에는 쓰지 않는다.
 - 만 14세 확인은 참과 거짓만 받는다. 1이나 "true"를 보내면 거절한다. 글자 필드에 온 숫자는 글자로 읽는다(닉네임 1234는 "1234").
+- 부서처럼 정해진 값에 숫자를 보내면 순서로 읽지 않고 거절한다. 주소의 id가 UUID 모양이 아니면 `INVALID_REQUEST`다.
 - 여러 조건을 함께 어기면 개인정보 거절이 먼저다. 전화번호는 닉네임 10자를 넘어서, 아니면 진짜 이유를 말해 줄 수 없다.
 - `nickname_key`는 같은 방법으로 맞춘 뒤 공백을 빼고 소문자로 바꾼 값이다. 만드는 법을 바꾸면 저장된 값도 다시 계산해야 한다.
 
 ## 로그
 
-- info: `event=branch_opened`, `event=branch_joined`, `event=refused code=…`. 닉네임, 지점 이름, 초대 코드, 표는 적지 않는다.
+- info: `event=branch_opened`, `event=branch_joined`, `event=refused code=…`. 질문의 로그는 `docs/topics/question-round.md`에 있다. 닉네임, 지점 이름, 초대 코드, 표는 적지 않는다.
 - error: 예상 못 한 오류의 종류, SQL 상태 코드, 코드 위치.
 - 모든 로그는 `MessageOmittingAppender` 하나를 지나 나간다(`logback-spring.xml`). 라이브러리의 문장과 모든 오류 문장이 여기서 빠진다(서버를 띄울 때의 로그와 DEBUG는 그대로). 로그를 내보내는 곳을 더하면 이 안에 넣는다. 우리 코드의 문장은 그대로 나가므로 받은 값을 문장에 넣지 않는다. 왜: `docs/adr/0004-omit-log-messages-at-one-output.md`
 - 오류 응답은 `Accept`와 상관없이 늘 JSON이다. API는 `produces`로 JSON만 준다고 정해, 받지 않겠다는 요청은 아무것도 저장하기 전에 406으로 끝난다.

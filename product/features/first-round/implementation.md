@@ -22,8 +22,8 @@ stateDiagram-v2
 |---|---|---|
 | branch | id, invite_code, name, last_activity_at | invite_code 유일 |
 | branch_member | id, branch_id, nickname, nickname_key, owner, token_hash, age_confirmed_at, joined_at | (branch_id, nickname_key) 유일, token_hash 유일 |
-| question | id, branch_id, asker_id, text, department, reveal_delay, created_at, substitute_id, claimed_at, answer_text, answered_at, revealed_at | 답과 대타는 질문의 한 줄에 함께 |
-| guess | id, question_id, guesser_id, picked_id, created_at | (question_id, guesser_id) 유일 |
+| question | id, branch_id, asker_id, text, department, reveal_delay, asked_at, substitute_id, claimed_at, answer_text, answered_at, reveal_at | 답과 대타는 질문의 한 줄에 함께 |
+| guess | id, question_id, guesser_id, picked_id | (question_id, guesser_id) 유일 |
 
 - 밖으로 나가는 id는 UUID다. 초대 코드와 구성원 표는 안전한 난수 128비트 이상으로 만든다.
 - nickname_key는 유니코드를 한 모양으로 맞추고(NFKC) 공백을 없애고 소문자로 바꾼 값이다.
@@ -32,19 +32,19 @@ stateDiagram-v2
 
 ## 단계를 계산하는 법
 
-저장한 시각과 `Clock`의 지금 시각으로 위에서부터 처음 맞는 것을 고른다. 시각이 같으면 지난 것으로 본다. 자리가 풀리는 시각은 claimed_at + 10분, 공개 시각은 answered_at + reveal_delay다.
+저장한 시각과 `Clock`의 지금 시각으로 위에서부터 처음 맞는 것을 고른다. 시각이 같으면 지난 것으로 본다. 자리가 풀리는 시각은 claimed_at + 10분, 공개 시각 reveal_at은 답이 나올 때 answered_at + reveal_delay로 적고, 먼저 공개하면 그때로 당긴다(`docs/adr/0005-one-reveal-time.md`).
 
-1. revealed_at이 있거나, answered_at이 있고 공개 시각이 지났다 → REVEALED
+1. reveal_at이 지났다 → REVEALED
 2. answered_at이 있다 → GUESSING
 3. substitute_id가 있고 자리가 풀리는 시각이 안 지났다 → ANSWERING
-4. created_at에서 24시간이 지났다 → CLOSED
+4. asked_at에서 24시간이 지났다 → CLOSED
 5. 나머지 → WAITING
 
 - 대타 서기, 답 내기, 맞히기, 공개는 질문 한 줄을 잠그고(`PESSIMISTIC_WRITE`) 단계를 계산한 다음 바꾼다. 동시에 눌러도 한 명만 되고, 공개 시각과 겹친 맞히기는 공개가 먼저면 거절된다.
 - 거절은 단계를 먼저 보고 정한다. GUESSING부터는 누가 부르든 대타 서기와 답 내기가 STATUS_CHANGED다. 대타가 다시 불러 "그대로 성공"하는 것은 ANSWERING일 때뿐이다. 그래야 거절 코드로도 대타가 드러나지 않는다.
 - 들어오기는 지점 한 줄을 잠그고 인원을 센다. 20명을 넘지 않는다. 질문하기도 지점 한 줄을 잠가 한 사람이 동시에 두 개를 올리지 못하게 한다.
-- 모두 골랐다: joined_at이 claimed_at보다 늦지 않은 구성원(counted)에서 대타를 뺀 모두에게 guess가 있다. 마지막 맞히기와 같은 트랜잭션에서 revealed_at을 적는다. 질문 한 줄을 잠그므로 마지막 두 명이 동시에 골라도 뒤에 선 쪽이 공개한다.
-- 공개된 시각(`revealedAt`)은 revealed_at과 공개 시각 가운데 이른 것이다.
+- 모두 골랐다: joined_at이 claimed_at보다 늦지 않은 구성원(counted)에서 대타를 뺀 모두에게 guess가 있다. 마지막 맞히기와 같은 트랜잭션에서 reveal_at을 지금으로 당긴다. 질문 한 줄을 잠그므로 마지막 두 명이 동시에 골라도 뒤에 선 쪽이 공개한다.
+- 공개된 시각(`revealedAt`)은 reveal_at이다. 맞히는 중에만 당기므로 공개된 뒤에는 바뀌지 않는다.
 - 점수는 REVEALED인 질문의 counted인 사람만 센다. 대타가 아닌 사람의 맞힌 guess는 1점, 대타는 자기가 아닌 사람의 틀린 guess 수만큼이다. 대타 자신의 guess는 어디에도 넣지 않는다.
 
 ## 정한 것과 버린 것
@@ -89,7 +89,7 @@ stateDiagram-v2
 ## 운영
 
 - 로그: 지점 열림, 들어옴, 질문, 답, 공개는 info에 일 이름과 질문 id만. 거절은 info에 코드만. 예상 못 한 오류만 error. 대타가 누구인지는 로그에도 적지 않는다.
-- 지표: 답을 받은 질문의 비율은 question의 created_at과 answered_at으로, 다음 날 다시 질문한 지점의 비율은 created_at으로 잰다. 따로 모으지 않는다.
+- 지표: 답을 받은 질문의 비율은 question의 asked_at과 answered_at으로, 다음 날 다시 질문한 지점의 비율은 asked_at으로 잰다. 따로 모으지 않는다.
 - 알림과 로그를 모으는 곳은 호스팅이 정해져야 고를 수 있다. 지인 시험 전 작업(T-010)으로 적었다.
 
 ## 남는 위험

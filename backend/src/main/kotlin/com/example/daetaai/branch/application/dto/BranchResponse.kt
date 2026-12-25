@@ -14,14 +14,21 @@ data class BranchResponse(
     val questions: List<QuestionSummaryResponse>,
 ) {
     companion object {
-        fun of(branch: BranchEntity, me: BranchMemberEntity, members: List<BranchMemberEntity>): BranchResponse =
+        fun of(
+            branch: BranchEntity,
+            me: BranchMemberEntity,
+            members: List<BranchMemberEntity>,
+            scores: Map<UUID, Int>,
+            hasOpenQuestion: Boolean,
+            questions: List<QuestionSummaryResponse>,
+        ): BranchResponse =
             BranchResponse(
                 branchName = branch.name,
                 myMemberId = me.id,
-                members = members.map { MemberResponse.of(it, score = 0) },
+                members = members.map { MemberResponse.of(it, score = scores[it.id] ?: 0) },
                 membersNeeded = (BranchEntity.MIN_MEMBERS_TO_ASK - members.size).coerceAtLeast(0),
-                canAsk = members.size >= BranchEntity.MIN_MEMBERS_TO_ASK,
-                questions = emptyList(),
+                canAsk = members.size >= BranchEntity.MIN_MEMBERS_TO_ASK && !hasOpenQuestion,
+                questions = questions,
             )
     }
 }
