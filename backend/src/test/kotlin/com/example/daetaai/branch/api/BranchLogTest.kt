@@ -1,0 +1,109 @@
+package com.example.daetaai.branch.api
+
+import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.classic.spi.ThrowableProxyUtil
+import ch.qos.logback.core.read.ListAppender
+import com.example.daetaai.branch.BranchCalls
+import com.example.daetaai.branch.read
+import com.example.daetaai.branch.shouldRefuse
+import com.example.daetaai.support.test.BaseControllerTest
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
+import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.test.web.servlet.put
+
+class BranchLogTest : BaseControllerTest() {
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
+
+    init {
+        given("운영과 같은 로그 수준에서") {
+            val calls = BranchCalls(mockMvc)
+
+            `when`("지점을 열고, 들어오고, 거절되고, 예상 못 한 실패까지 일어나면") {
+                lateinit var secrets: List<String>
+                val logs = logsOf {
+                    val opened = calls.open(branchName = "비밀모임", nickname = "비밀지점장")
+                    opened.status shouldBe 201
+                    val inviteCode = opened.read<String>("$.inviteCode")
+                    val joined = calls.join(inviteCode, "비밀친구")
+                    calls.join(inviteCode, "비밀친구").shouldRefuse(409, "NICKNAME_TAKEN")
+                    calls.join(inviteCode, "비밀010-1234-5678").shouldRefuse(400, "PERSONAL_INFO_NOT_ALLOWED")
+                    calls.post("${BranchCalls.BRANCHES}/$inviteCode/members", """{"nickname":"비밀친구2","ageConfirmed":"비밀"}""")
+                        .shouldRefuse(400, "INVALID_REQUEST")
+                    calls.branch(inviteCode, "Bearer 비밀표").shouldRefuse(401, "MEMBER_REQUIRED")
+                    failInDatabase(calls)
+                    secrets = listOf("비밀", "010-1234", inviteCode) + listOf(opened, joined).map { it.read<String>("$.memberToken") }
+                }
+
+                then("일어난 일과 거절 코드, 예상 못 한 실패가 남는다") {
+                    val text = logs.joinToString("\n") { it.fullText() }
+                    listOf("branch_opened", "branch_joined", "NICKNAME_TAKEN", "MEMBER_REQUIRED").forEach { text shouldContain it }
+                    logs.filter { it.level == Level.ERROR }.shouldNotBeEmpty()
+                }
+
+                then("닉네임, 지점 이름, 구성원 표, 초대 코드는 남지 않는다") {
+                    logs.forEach { event ->
+                        secrets.forEach { secret -> withClue(event.loggerName) { event.fullText() shouldNotContain secret } }
+                    }
+                }
+            }
+
+            `when`("초대 코드가 든 없는 주소나 틀린 방식으로 부르면") {
+                val inviteCode = calls.openWithMembers(1)
+                val logs = logsOf {
+                    mockMvc.put("${BranchCalls.BRANCHES}/$inviteCode").andReturn().response.status shouldBe 405
+                    calls.post("${BranchCalls.BRANCHES}/$inviteCode/nowhere", "{}").status shouldBe 404
+                }
+
+                then("오류로 남기지 않고 초대 코드도 남지 않는다") {
+                    logs.filter { it.level == Level.ERROR }.shouldBeEmpty()
+                    logs.forEach { it.fullText() shouldNotContain inviteCode }
+                }
+            }
+        }
+    }
+
+    /** 닉네임이 온 데이터에서 하나여야 한다는 조건을 잠깐 걸어, 닉네임이 든 데이터베이스 오류를 낸다. */
+    private fun failInDatabase(calls: BranchCalls) {
+        jdbcTemplate.execute("DELETE FROM branch_member")
+        jdbcTemplate.execute("CREATE UNIQUE INDEX only_one_nickname ON branch_member (nickname)")
+        try {
+            calls.open(nickname = "비밀중복").status shouldBe 201
+            calls.open(nickname = "비밀중복").shouldRefuse(500, "INTERNAL_ERROR")
+        } finally {
+            jdbcTemplate.execute("DROP INDEX only_one_nickname")
+        }
+    }
+
+    private fun logsOf(run: () -> Unit): List<ILoggingEvent> {
+        val root = logger(org.slf4j.Logger.ROOT_LOGGER_NAME)
+        // 테스트 설정만 SQL과 그 값을 찍는다. 운영에는 없는 로그라 그동안 끈다.
+        val sqlLoggers = listOf("org.hibernate.SQL", "org.hibernate.orm.jdbc.bind").map { logger(it) to logger(it).level }
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        sqlLoggers.forEach { (sqlLogger, _) -> sqlLogger.level = null }
+        root.addAppender(appender)
+        try {
+            run()
+        } finally {
+            root.detachAppender(appender)
+            sqlLoggers.forEach { (sqlLogger, level) -> sqlLogger.level = level }
+        }
+        return appender.list.toList()
+    }
+
+    private fun logger(name: String): Logger =
+        LoggerFactory.getLogger(name) as Logger
+
+    private fun ILoggingEvent.fullText(): String =
+        listOfNotNull(level, loggerName, formattedMessage, mdcPropertyMap, keyValuePairs, throwableProxy?.let(ThrowableProxyUtil::asString))
+            .joinToString(" ")
+}
