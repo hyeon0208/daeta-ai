@@ -15,3 +15,5 @@
 - 2026-12-25 approved: intent and acceptance (6 items) by 자율 작업
 - 2026-12-25 approved: implementation plan by 자율 작업
 - 2026-12-25 약속 파일, 비교기, 세 작업의 기준 초안, 결정 기록을 썼다 → 6개 실패 → 시험 통과 (human interventions: 0, none)
+- 2026-12-25 임시 서버 호출 3개로 비교기를 실제 문서에 대 보고 지웠다. 기본값 있는 필드 하나가 달라 T-004에 표시 방법을 적었다 → VERIFIED → VERIFIED (human interventions: 0, none)
+- 2026-12-25 self-correct: nothing due
