@@ -8,6 +8,7 @@ import ch.qos.logback.core.read.ListAppender
 import com.example.daetaai.branch.BranchCalls
 import com.example.daetaai.branch.read
 import com.example.daetaai.branch.shouldRefuse
+import com.example.daetaai.support.logging.MessageOmittingAppender
 import com.example.daetaai.support.test.BaseServerTest
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -16,6 +17,7 @@ import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
@@ -71,6 +73,29 @@ class BranchLogTest : BaseServerTest() {
                 }
             }
 
+            `when`("Spring이 문장에 주소나 오류를 적는 요청을 보내면") {
+                val inviteCode = calls.openWithMembers(1)
+                val branch = "${BranchCalls.BRANCHES}/$inviteCode"
+                lateinit var statuses: List<String>
+                val logs = logsOf {
+                    statuses = listOf("WEB-INF/web.xml", "META-INF", "../x/y", "%2e%2e/x/y").map { sendRaw("$branch/$it") }
+                    send("POST", "$branch/members", "application/json", DUPLICATE, "multipart/form-data").statusCode() shouldBe 415
+                }
+
+                then("404나 400으로 답한다") {
+                    statuses.forEach { it.split(" ")[1] shouldBeIn listOf("400", "404") }
+                }
+
+                then("오류로 남기지 않고 보낸 값과 초대 코드도 남지 않는다") {
+                    logs.filter { it.level == Level.ERROR }.map { it.fullText() }.shouldBeEmpty()
+                    logs.forEach { event ->
+                        listOf(DUPLICATE, inviteCode).forEach { secret ->
+                            withClue(event.loggerName) { event.fullText() shouldNotContain secret }
+                        }
+                    }
+                }
+            }
+
             listOf("application/json", "text/plain", "text/html").forEach { accept ->
                 `when`("실제 포트에서 $accept 응답을 달라며 거절되고 실패하는 요청을 보내면") {
                     val inviteCode = calls.openWithMembers(1)
@@ -82,8 +107,13 @@ class BranchLogTest : BaseServerTest() {
                         send("PUT", members, accept, "{}").statusCode() shouldBe 405
                         sendRaw("${BranchCalls.BRANCHES}/$inviteCode/{x}") shouldContain "400"
                     }
+                    lateinit var failureStatuses: List<Int>
                     val failure = logsOf {
-                        failInDatabase { send("POST", BranchCalls.BRANCHES, accept, it).statusCode() }
+                        failureStatuses = failInDatabase { send("POST", BranchCalls.BRANCHES, accept, it).statusCode() }
+                    }
+
+                    then("JSON을 받는 요청만 데이터베이스까지 간다") {
+                        failureStatuses shouldBe if (accept == "application/json") listOf(201, 500) else listOf(406, 406)
                     }
 
                     then("거절은 오류로 남기지 않는다") {
@@ -113,17 +143,19 @@ class BranchLogTest : BaseServerTest() {
         }
     }
 
+    /** 서버가 실제로 내보내는 로그. root에는 문장을 빼는 출력 하나만 있어야 하고, 그 뒤에서 모은다. */
     private fun logsOf(run: () -> Unit): List<ILoggingEvent> {
         val root = logger(org.slf4j.Logger.ROOT_LOGGER_NAME)
+        val output = root.iteratorForAppenders().asSequence().toList().single().shouldBeInstanceOf<MessageOmittingAppender>()
         // 테스트 설정만 SQL과 그 값을 찍는다. 운영에는 없는 로그라 그동안 끈다.
         val sqlLoggers = listOf("org.hibernate.SQL", "org.hibernate.orm.jdbc.bind").map { logger(it) to logger(it).level }
         val appender = ListAppender<ILoggingEvent>().apply { start() }
         sqlLoggers.forEach { (sqlLogger, _) -> sqlLogger.level = null }
-        root.addAppender(appender)
+        output.addAppender(appender)
         try {
             run()
         } finally {
-            root.detachAppender(appender)
+            output.detachAppender(appender)
             sqlLoggers.forEach { (sqlLogger, level) -> sqlLogger.level = level }
         }
         return appender.list.toList()

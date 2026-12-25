@@ -2,7 +2,6 @@ package com.example.daetaai.support.error
 
 import com.example.daetaai.support.logging.TraceIdFilter
 import com.example.daetaai.support.validation.NoPersonalInfo
-import java.sql.SQLException
 import org.slf4j.LoggerFactory
 import org.slf4j.MDC
 import org.springframework.http.HttpHeaders
@@ -49,17 +48,10 @@ class GlobalExceptionHandler {
             return response(status, status.name, status.reasonPhrase, clientError.headers)
         }
 
-        logger.error("An unexpected system error occurred. {}", withoutMessages(exception))
+        logger.error("An unexpected system error occurred.", exception)
 
         return response(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "A temporary error occurred. Try again later.")
     }
-
-    /** 오류의 종류와 위치. 오류 문장에는 저장하려던 값이나 요청 주소가 들어 있을 수 있어 뺀다. */
-    private fun withoutMessages(exception: Throwable): String =
-        generateSequence(exception) { it.cause }.take(MAX_CAUSES).joinToString("\nCaused by: ") { cause ->
-            val sqlState = (cause as? SQLException)?.let { " SQLState=${it.sqlState}" }.orEmpty()
-            cause.javaClass.name + sqlState + cause.stackTrace.joinToString("") { "\n\tat $it" }
-        }
 
     private fun refusal(errorCode: ErrorCode, message: String = errorCode.message): ResponseEntity<ErrorResponse> {
         logger.info("event=refused code={}", errorCode.name)
@@ -76,11 +68,7 @@ class GlobalExceptionHandler {
         ResponseEntity
             .status(status)
             .headers(headers)
-            // 정하지 않으면 JSON을 받지 않는 요청에서 답을 쓰지 못하고, Spring과 Tomcat이 원래 오류의 문장을 로그에 적는다.
+            // 정하지 않으면 JSON을 받지 않는 요청에서 답을 쓰지 못한다.
             .contentType(MediaType.APPLICATION_JSON)
             .body(ErrorResponse(code = code, message = message, traceId = MDC.get(TraceIdFilter.TRACE_ID_MDC_KEY) ?: ""))
-
-    private companion object {
-        const val MAX_CAUSES = 10
-    }
 }

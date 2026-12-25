@@ -13,14 +13,11 @@ spring:
     mapper:
       # 만 14세 확인에 1이나 "true"를 보내면 true로 바꾸지 않고 거절한다.
       allow-coercion-of-scalars: false
+  servlet:
+    multipart:
+      # 파일을 받는 API가 없다. 켜 두면 깨진 multipart 요청이 415가 아니라 500이 된다.
+      enabled: false
 
 server:
   error:
     include-message: never
-
-logging:
-  level:
-    # 아래 로그의 문장에는 보낸 닉네임이나 초대 코드가 든 주소가 들어 있다. 오류의 종류와 위치는 GlobalExceptionHandler가 남긴다.
-    org.hibernate.orm.jdbc.error: "off"
-    org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver: "off"
-    org.apache.coyote.http11.Http11Processor: warn

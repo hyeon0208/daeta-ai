@@ -16,10 +16,16 @@ abstract class BaseServerTest : BaseControllerTest() {
 
     private val client = HttpClient.newHttpClient()
 
-    protected fun send(method: String, path: String, accept: String, body: String? = null): HttpResponse<String> =
+    protected fun send(
+        method: String,
+        path: String,
+        accept: String,
+        body: String? = null,
+        contentType: String = "application/json",
+    ): HttpResponse<String> =
         client.send(
             HttpRequest.newBuilder(URI("http://localhost:$port$path"))
-                .header("Content-Type", "application/json")
+                .header("Content-Type", contentType)
                 .header("Accept", accept)
                 .method(method, body?.let(HttpRequest.BodyPublishers::ofString) ?: HttpRequest.BodyPublishers.noBody())
                 .build(),

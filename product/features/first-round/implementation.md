@@ -76,6 +76,8 @@ stateDiagram-v2
   - 구성원이 부르는 호출은 `BranchMemberReadService.getMember`로 부른 사람을 얻고, 글을 받는 필드에는 `@NoPersonalInfo`를 붙인다(`docs/topics/branch-members.md`)
   - 이 서버의 JSON 읽기에는 Kotlin 모듈이 없어 생성자 기본값이 쓰이지 않는다. 안 보내도 되는 값은 null을 받게 하고 서버에서 기본값을 정한다
   - Controller 매핑에 `produces = application/json`을 둔다. 없으면 답을 줄 수 없는 요청도 저장된다
+  - 우리 코드가 남기는 로그 문장에는 질문, 답, 닉네임, 초대 코드를 넣지 않는다. 라이브러리의 문장과 오류 문장은 나가는 한 곳에서 빠지지만 우리 문장은 그대로 나간다
+  - 주소의 질문 id가 UUID가 아니면 Spring이 `MethodArgumentTypeMismatchException`을 낸다. 지금 처리기로는 500이 되므로 400 INVALID_REQUEST로 답하게 한다
 - T-005는 디자인 페이지부터 만든다. 이미 이 지점의 쿠키가 있으면 들어오기 화면 대신 지점으로 보낸다(`joinBranch`는 표를 받지 않아 다 찬 지점에서 BRANCH_FULL이 된다). 구성원 표는 지점 주소에만 가는 쿠키(`Path=/b/{초대 코드}`, HttpOnly, SameSite=Lax, 배포에서는 Secure, 30일)에 넣고 활동할 때마다 다시 30일로 늘린다. Server Component는 쿠키를 쓸 수 없으니 Server Action이나 proxy에서 늘린다. 바꾸는 일은 Server Action으로 한다. 초대 코드가 밖으로 새지 않게 `Referrer-Policy: no-referrer`를 준다.
 - 서버가 이 약속과 달라지면 `contract.test.mjs`가 실패한다. 약속이나 비교기가 틀렸으면 `api-contract.json`이나 `contract-check.mjs`를 고친다. `acceptance.json`은 고치지 않는다.
 - 서버 문서(springdoc)가 약속과 같게 나오게 하는 표시. 임시 호출 세 개로 확인했다.

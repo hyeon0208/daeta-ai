@@ -53,5 +53,16 @@ class JoinBranchTest : BaseControllerTest() {
                 branch.read<Boolean>("$.canAsk") shouldBe false
             }
         }
+
+        given("닉네임을 따옴표 없는 숫자로 보내면") {
+            val calls = BranchCalls(mockMvc)
+            val joined = calls.post("${BranchCalls.BRANCHES}/${calls.openWithMembers(1)}/members", """{"nickname":1234,"ageConfirmed":true}""")
+
+            then("글자로 읽어 받아들인다") {
+                joined.status shouldBe 201
+                calls.branch(joined.read("$.inviteCode"), "Bearer " + joined.read<String>("$.memberToken"))
+                    .read<List<String>>("$.members[*].nickname") shouldBe listOf("구성원1", "1234")
+            }
+        }
     }
 }
