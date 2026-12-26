@@ -41,6 +41,11 @@ class TurnEntity(
     var releasedAt: Instant? = null
         protected set
 
+    /** 앞 문장을 신고하고 내놓은 자리. 다른 소설 받기와 따로 센다. */
+    @Column(name = "reported_at")
+    var reportedAt: Instant? = null
+        protected set
+
     /** 시각이 같으면 끝난 것으로 본다. */
     fun isOpen(now: Instant): Boolean =
         writtenAt == null && releasedAt == null && now < endsAt
@@ -53,5 +58,10 @@ class TurnEntity(
     fun release(now: Instant) {
         check(isOpen(now)) { "The turn has ended." }
         releasedAt = now
+    }
+
+    fun report(now: Instant) {
+        release(now)
+        reportedAt = now
     }
 }

@@ -3,13 +3,17 @@ package com.example.daetaai.novel.domain
 import com.example.daetaai.support.domain.BaseEntity
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.Index
 import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
+import java.time.Instant
 import java.util.UUID
+import org.hibernate.annotations.ColumnDefault
 
 /** 소설에 들어간 한 문장. 준비한 첫 문장은 [position]이 0이고 자리와 쓴 사람이 없다. */
 @Entity
@@ -48,6 +52,17 @@ class SentenceEntity(
 
     @Column(name = "writer_id")
     var writerId: UUID? = writerId
+        protected set
+
+    // 신고와 운영자의 명령이 데이터베이스에서 바로 바꾼다.
+    @Enumerated(EnumType.STRING)
+    @ColumnDefault("'NONE'")
+    @Column(name = "review_state", nullable = false, length = 10)
+    var reviewState: ReviewState = ReviewState.NONE
+        protected set
+
+    @Column(name = "reported_at")
+    var reportedAt: Instant? = null
         protected set
 
     val isPrepared: Boolean

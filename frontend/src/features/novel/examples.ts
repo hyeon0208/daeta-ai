@@ -37,7 +37,7 @@ const sentences = [
 export const novelExample = (mine: number[] = []): Schemas['NovelResponse'] => ({
   title: '엘리베이터가 4층에서 멈췄고, 문이…',
   writerCount: 9,
-  sentences: sentences.map((text, order) => ({ text, mine: mine.includes(order), prepared: order === 0 })),
+  sentences: sentences.map((text, order) => ({ text, mine: mine.includes(order), prepared: order === 0, state: 'SHOWN' })),
 })
 
 export const summaryExample = (changes: Partial<Schemas['NovelSummaryResponse']> = {}): Schemas['NovelSummaryResponse'] => ({

@@ -10,8 +10,9 @@ import { UNREACHABLE } from '../../shared/api/apiResult'
 import { refusalText } from '../../shared/api/refusalText'
 import book from '../../shared/ui/book.module.css'
 import { BookNotice, BookScreen, Leaf } from '../../shared/ui/BookScreen'
-import { addSentenceAction, skipTurnAction, takeTurnAction } from './actions'
+import { addSentenceAction, reportPreviousAction, skipTurnAction, takeTurnAction } from './actions'
 import type { Turn, Written } from './api'
+import { AskReport } from './AskReport'
 import styles from './novel.module.css'
 import { FULL, lengthOf, longestFor, SHORTEST, timeLeft } from './sentence'
 
@@ -24,11 +25,17 @@ type Sent = Written & { text: string }
 export function WriteSentence({ first }: { first: Latest<Turn | null> }) {
   const [latest, setLatest] = useState(first)
   const [sent, setSent] = useState<Sent | null>(null)
+  const [reported, setReported] = useState(false)
   const { sending, refusal, send } = useSend()
 
   const open = (next: Latest<Turn>) => {
     setSent(null)
+    setReported(false)
     setLatest(next)
+  }
+  const openAfterReport = (next: Latest<Turn>) => {
+    open(next)
+    setReported(true)
   }
   const takeAnother = (label: string) => (
     <>
@@ -52,36 +59,56 @@ export function WriteSentence({ first }: { first: Latest<Turn | null> }) {
     )
   }
   // A new turn starts without what was said about the one before.
-  return <WritingTurn key={latest.data.turnId} turn={latest.data} readAt={latest.now} onTurn={open} onSent={setSent} />
+  return (
+    <WritingTurn
+      key={latest.data.turnId}
+      turn={latest.data}
+      readAt={latest.now}
+      afterReport={reported}
+      onTurn={open}
+      onReported={openAfterReport}
+      onSent={setSent}
+    />
+  )
 }
 
-type WritingProps = { turn: Turn; readAt: number; onTurn: (next: Latest<Turn>) => void; onSent: (sent: Sent) => void }
+type WritingProps = {
+  turn: Turn
+  readAt: number
+  afterReport: boolean
+  onTurn: (next: Latest<Turn>) => void
+  onReported: (next: Latest<Turn>) => void
+  onSent: (sent: Sent) => void
+}
 
-function WritingTurn({ turn, readAt, onTurn, onSent }: WritingProps) {
+function WritingTurn({ turn, readAt, afterReport, onTurn, onReported, onSent }: WritingProps) {
   const paper = useRef<HTMLTextAreaElement>(null)
   const text = useDraft(DRAFT, paper)
   // Apart from each other: after a lost connection the button to press again is the one that was pressed.
   const adding = useSend()
   const skipping = useSend()
   const taking = useSend()
-  const busy = adding.sending || skipping.sending || taking.sending
+  const reporting = useSend()
+  const [asking, setAsking] = useState(false)
+  const [calledOff, setCalledOff] = useState(false)
+  const busy = adding.sending || skipping.sending || taking.sending || reporting.sending
   // The sentence of which nobody knows whether it arrived. Only sending the same one again tells, also after the time is over.
   const [lost, setLost] = useState<string | null>(null)
   const canResend = adding.refusal === UNREACHABLE && text.trim() === lost
 
   const left = Date.parse(turn.endsAt) - useServerNow(readAt)
-  const refusedAsEnded = [adding.refusal, skipping.refusal].includes('TURN_ENDED')
-  const ended = refusedAsEnded || (left <= 0 && !canResend && !adding.sending)
+  const refusedAsEnded = [adding.refusal, skipping.refusal, reporting.refusal].includes('TURN_ENDED')
+  const ended = refusedAsEnded || (left <= 0 && !canResend && !adding.sending && !reporting.sending)
   const refusals = ended
     ? [taking.refusal && refusalText(taking.refusal)]
-    : [adding.refusal && refusalText(adding.refusal, true), skipping.refusal && refusalText(skipping.refusal)]
+    : [adding.refusal && refusalText(adding.refusal, true), skipping.refusal && refusalText(skipping.refusal), !asking && reporting.refusal && refusalText(reporting.refusal)]
 
   const length = lengthOf(text)
   const longest = longestFor(turn)
   const missing = SHORTEST - length
   const extra = length - longest
 
-  const canSend = !ended && !busy && missing <= 0 && extra <= 0
+  const canSend = !ended && !busy && !asking && missing <= 0 && extra <= 0
 
   function add(event: FormEvent) {
     event.preventDefault()
@@ -98,6 +125,16 @@ function WritingTurn({ turn, readAt, onTurn, onSent }: WritingProps) {
     )
   }
 
+  function report() {
+    void reporting.send(
+      () => reportPreviousAction(turn.turnId),
+      onReported,
+      (code) => {
+        if (code !== UNREACHABLE) setAsking(false)
+      },
+    )
+  }
+
   return (
     <BookScreen
       aside={
@@ -106,6 +143,11 @@ function WritingTurn({ turn, readAt, onTurn, onSent }: WritingProps) {
       foot={`${turn.filledLength} / ${FULL}자`}
     >
       <Leaf>
+        {afterReport && (
+          <p role="status" className={styles.done}>
+            신고했어요. 다른 소설을 가져왔어요.
+          </p>
+        )}
         <div>
           <p className={book.note}>앞 이야기는 완성되면 펼쳐져요</p>
           <CoveredLines filledLength={turn.filledLength} />
@@ -179,6 +221,20 @@ function WritingTurn({ turn, readAt, onTurn, onSent }: WritingProps) {
                 </Link>
               )}
             </>
+          ) : asking ? (
+            <AskReport
+              title="앞 문장을 신고할까요?"
+              consequence="다른 소설을 받고 쓰던 글은 그대로 있어요. 앞 문장은 운영자가 이미 확인한 것이 아니면 바로 가려져요."
+              label="신고하고 다른 소설 받기"
+              sending={reporting.sending}
+              refusal={reporting.refusal}
+              onReport={report}
+              onCancel={() => {
+                reporting.forget()
+                setAsking(false)
+                setCalledOff(true)
+              }}
+            />
           ) : (
             <>
               <button className={book.button} disabled={!canSend}>
@@ -192,6 +248,18 @@ function WritingTurn({ turn, readAt, onTurn, onSent }: WritingProps) {
                   onClick={() => void skipping.send(() => skipTurnAction(turn.turnId), onTurn)}
                 >
                   {skipping.sending ? '소설을 찾는 중…' : '다른 소설 받기'}
+                </button>
+              )}
+              {reporting.refusal !== 'REPORT_LIMIT' && adding.refusal !== UNREACHABLE && (
+                <button
+                  type="button"
+                  className={book.quietButton}
+                  // Comes back in place of the question that had the keyboard.
+                  autoFocus={calledOff}
+                  disabled={busy}
+                  onClick={() => setAsking(true)}
+                >
+                  앞 문장 신고
                 </button>
               )}
             </>

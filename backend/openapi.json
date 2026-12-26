@@ -340,6 +340,16 @@
         "required" : [ "askerNickname", "createdAt", "department", "questionId", "status", "text" ],
         "type" : "object"
       },
+      "ReportSentenceResponse" : {
+        "properties" : {
+          "state" : {
+            "enum" : [ "SHOWN", "REPORTED", "REMOVED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "state" ],
+        "type" : "object"
+      },
       "RevealResponse" : {
         "properties" : {
           "correctNicknames" : {
@@ -378,11 +388,15 @@
           "prepared" : {
             "type" : "boolean"
           },
-          "text" : {
+          "state" : {
+            "enum" : [ "SHOWN", "REPORTED", "REMOVED" ],
             "type" : "string"
+          },
+          "text" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "mine", "prepared", "text" ],
+        "required" : [ "mine", "prepared", "state" ],
         "type" : "object"
       },
       "ShelfResponse" : {
@@ -963,6 +977,44 @@
         "tags" : [ "Novel" ]
       }
     },
+    "/api/v1/novels/{novelId}/sentences/{position}/report" : {
+      "post" : {
+        "description" : "누구나 할 수 있고 바로 가려진다. 운영자가 되살린 문장과 준비한 첫 문장은 그대로다.",
+        "operationId" : "reportSentence",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "novelId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "0부터 센 문장의 순서",
+          "in" : "path",
+          "name" : "position",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReportSentenceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "완성된 소설의 문장을 신고한다",
+        "tags" : [ "Novel" ]
+      }
+    },
     "/api/v1/shelf" : {
       "get" : {
         "operationId" : "getShelf",
@@ -1027,6 +1079,38 @@
           "writerToken" : [ ]
         } ],
         "summary" : "잡고 있는 자리를 다시 본다",
+        "tags" : [ "Novel" ]
+      }
+    },
+    "/api/v1/turns/{turnId}/report" : {
+      "post" : {
+        "description" : "한 시간에 5번까지다. 다시 보내면 지금 잡고 있는 자리를 돌려준다.",
+        "operationId" : "reportPrevious",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "turnId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TurnResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "writerToken" : [ ]
+        } ],
+        "summary" : "앞 문장을 신고하고 다른 소설을 받는다",
         "tags" : [ "Novel" ]
       }
     },

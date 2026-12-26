@@ -15,6 +15,7 @@ import com.example.daetaai.novel.infrastructure.JpaNovelRepository
 import com.example.daetaai.novel.infrastructure.JpaSentenceRepository
 import com.example.daetaai.novel.infrastructure.JpaTurnRepository
 import com.example.daetaai.novel.infrastructure.JpaWriterRepository
+import com.example.daetaai.novel.infrastructure.getPrevious
 import com.example.daetaai.support.error.BusinessException
 import com.example.daetaai.support.error.ErrorCode
 import java.time.Clock
@@ -26,7 +27,7 @@ import org.springframework.data.domain.Limit
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
-/** 잠그는 순서는 늘 사람, 소설이다. 사람을 잠가 두 탭의 요청이 차례로 처리되고, 시각은 잠근 뒤에 읽는다. */
+/** 잠그는 순서는 늘 사람, 소설이다. 사람을 잠가 두 탭의 요청이 차례로 처리되고, 자리와 시각은 잠근 뒤에 읽는다. */
 @Service
 @Transactional
 class TurnWriteService(
@@ -49,19 +50,18 @@ class TurnWriteService(
         val writer = lockWriter(authorization)
         val now = Instant.now(clock)
         writer.visit(now)
-        val open = turnRepository.findFirstByWriterIdAndWrittenAtIsNullAndReleasedAtIsNullAndEndsAtAfter(writer.id, now)
 
-        return if (open != null) turnResponseOf(open) else takeNewTurn(writer, now)
+        return takeOpenOrNewTurn(writer, now)
     }
 
     fun skipTurn(authorization: String?, turnId: UUID): TurnResponse {
         val writer = lockWriter(authorization)
+        val novel = lockNovelOf(turnId, writer)
         val turn = turnRepository.findByIdAndWriterId(turnId, writer.id) ?: throw BusinessException(ErrorCode.TURN_ENDED)
-        val novel = lockNovel(turn)
         val now = Instant.now(clock)
         writer.visit(now)
         if (!turn.isOpen(now)) throw BusinessException(ErrorCode.TURN_ENDED)
-        if (turnRepository.countByWriterIdAndReleasedAtAfter(writer.id, now - SKIP_WINDOW) >= SKIPS_PER_WINDOW) {
+        if (turnRepository.countByWriterIdAndReleasedAtAfterAndReportedAtIsNull(writer.id, now - SKIP_WINDOW) >= SKIPS_PER_WINDOW) {
             throw BusinessException(ErrorCode.SKIP_LIMIT)
         }
 
@@ -71,10 +71,35 @@ class TurnWriteService(
         return takeNewTurn(writer, now)
     }
 
+    fun reportPrevious(authorization: String?, turnId: UUID): TurnResponse {
+        val writer = lockWriter(authorization)
+        val novel = lockNovelOf(turnId, writer)
+        val turn = turnRepository.findByIdAndWriterId(turnId, writer.id) ?: throw BusinessException(ErrorCode.TURN_ENDED)
+        val now = Instant.now(clock)
+        writer.visit(now)
+        // 응답을 못 받고 다시 보낸 것이면 그때 받은 자리를 다시 준다.
+        if (turn.reportedAt != null) return takeOpenOrNewTurn(writer, now)
+        if (!turn.isOpen(now)) throw BusinessException(ErrorCode.TURN_ENDED)
+        if (turnRepository.countByWriterIdAndReportedAtAfter(writer.id, now - REPORT_WINDOW) >= REPORTS_PER_WINDOW) {
+            throw BusinessException(ErrorCode.REPORT_LIMIT)
+        }
+
+        turn.report(now)
+        if (sentenceRepository.report(novel.id, sentenceRepository.getPrevious(novel.id).position, now) > 0) {
+            // 신고 직전을 읽은 요청이 이 소설을 받지 못하게 자리를 비우지 않는다.
+            novel.hold(now)
+            logger.info("event=sentence_reported novelId={}", novel.id)
+        } else {
+            novel.release()
+        }
+
+        return takeNewTurn(writer, now)
+    }
+
     fun addSentence(authorization: String?, turnId: UUID, request: AddSentenceRequest): AddSentenceResponse {
         val writer = lockWriter(authorization)
+        val novel = lockNovelOf(turnId, writer)
         val turn = turnRepository.findByIdAndWriterId(turnId, writer.id) ?: throw BusinessException(ErrorCode.TURN_ENDED)
-        val novel = lockNovel(turn)
         val now = Instant.now(clock)
         writer.visit(now)
         val sentences = sentenceRepository.findAllByNovelIdOrderByPosition(novel.id)
@@ -111,8 +136,16 @@ class TurnWriteService(
         WriterToken.fromHeader(authorization)?.let { writerRepository.findForUpdateByTokenHash(it.hash) }
             ?: throw BusinessException(ErrorCode.WRITER_REQUIRED)
 
-    private fun lockNovel(turn: TurnEntity): NovelEntity =
-        checkNotNull(novelRepository.findForUpdateById(turn.novelId))
+    /** 남의 자리거나, 그사이 운영자가 소설을 지웠으면 끝난 자리와 같다. */
+    private fun lockNovelOf(turnId: UUID, writer: WriterEntity): NovelEntity =
+        turnRepository.findNovelId(turnId, writer.id)?.let(novelRepository::findForUpdateById)
+            ?: throw BusinessException(ErrorCode.TURN_ENDED)
+
+    private fun takeOpenOrNewTurn(writer: WriterEntity, now: Instant): TurnResponse {
+        val open = turnRepository.findFirstByWriterIdAndWrittenAtIsNullAndReleasedAtIsNullAndEndsAtAfter(writer.id, now)
+
+        return if (open != null) turnResponseOf(open) else takeNewTurn(writer, now)
+    }
 
     private fun takeNewTurn(writer: WriterEntity, now: Instant): TurnResponse {
         val novel = novelRepository.findWritableForUpdate(writer.id, now, now - SKIP_WINDOW, Limit.of(1)).firstOrNull()
@@ -135,11 +168,13 @@ class TurnWriteService(
         TurnResponse.of(
             turn = turn,
             novel = novelRepository.getReferenceById(turn.novelId),
-            previous = checkNotNull(sentenceRepository.findFirstByNovelIdOrderByPositionDesc(turn.novelId)),
+            previous = sentenceRepository.getPrevious(turn.novelId),
         )
 
     private companion object {
         val SKIP_WINDOW: Duration = Duration.ofHours(1)
         const val SKIPS_PER_WINDOW = 5
+        val REPORT_WINDOW: Duration = Duration.ofHours(1)
+        const val REPORTS_PER_WINDOW = 5
     }
 }

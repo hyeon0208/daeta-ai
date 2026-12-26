@@ -1,0 +1,75 @@
+{
+  "feature": "report-and-hide",
+  "items": [
+    {
+      "id": "report-finished-sentence",
+      "description": "누구나 완성작의 문장을 신고하면 그 문장만 바로 가려진다",
+      "steps": [
+        "표 없이 신고해도 되고, 다음에 읽는 사람의 응답에 그 글이 없다",
+        "나머지 문장과 제목은 그대로다",
+        "같은 문장을 다시 신고해도 성공이다",
+        "되살린 문장과 준비한 첫 문장은 가려지지 않는다",
+        "완성 안 된 소설과 없는 문장은 내용을 알리지 않고 거절한다"
+      ],
+      "verify": "cd backend && ./gradlew test --no-daemon --tests 'com.example.daetaai.novel.api.ReportSentenceTest'"
+    },
+    {
+      "id": "report-while-writing",
+      "description": "이어 쓰던 사람이 앞 문장을 신고하면 다른 소설을 받는다",
+      "steps": [
+        "앞 문장이 가려지고 다른 소설의 자리를 받는다",
+        "다른 소설 받기 횟수는 줄지 않고, 신고는 한 시간에 6번째를 거절한다",
+        "신고된 소설은 자리가 끝날 시각이 지나도 아무도 받지 않고, 되살리면 다시 받는다",
+        "남의 자리나 끝난 자리로는 신고할 수 없다",
+        "같은 신고를 다시 보내면 지금 잡고 있는 새 자리를 돌려준다",
+        "되살린 문장과 준비한 첫 문장은 가려지지 않고 다른 소설만 받는다"
+      ],
+      "verify": "cd backend && ./gradlew test --no-daemon --tests 'com.example.daetaai.novel.api.ReportPreviousTest'"
+    },
+    {
+      "id": "hidden-text-stays-out",
+      "description": "가린 글은 어떤 응답과 로그에도 없다",
+      "steps": [
+        "읽기, 내 책장, 자리 받기, 지금 자리, 신고 응답에 가린 글이 없고, 쓴 사람에게도 없다",
+        "로그에는 신고된 소설 id만 있고 글과 사람 id가 없다"
+      ],
+      "verify": "cd backend && ./gradlew test --no-daemon --tests 'com.example.daetaai.novel.api.ReportSecrecyTest'"
+    },
+    {
+      "id": "operator-sql",
+      "description": "운영자가 문서의 명령을 그대로 돌려 되살리고 지운다",
+      "steps": [
+        "신고 목록에 신고된 문장만 나온다",
+        "되살리면 다시 읽히고 또 신고해도 가려지지 않는다",
+        "문장을 지우면 완성작에는 (지운 문장)이 보이고, 쓰는 중인 소설은 지우지 않은 앞 문장부터 이어진다",
+        "소설을 지우면 목록, 읽기, 내 책장에서 사라지고, 쓰던 사람은 자리가 끝났다고 안내받는다",
+        "한꺼번에 되돌린 문장은 다시 신고할 수 있다",
+        "운영자가 먼저 처리한 문장은 늦게 온 신고가 덮어쓰지 않는다",
+        "쓰는 중인 소설의 문장을 지워도 자기 문장 바로 뒤에는 이어 쓰지 못한다",
+        "되돌리기 전 명령을 돌리면 신고된 글이 데이터베이스에 남지 않는다"
+      ],
+      "verify": "cd backend && ./gradlew test --no-daemon --tests 'com.example.daetaai.novel.application.OperatorSqlTest'"
+    },
+    {
+      "id": "report-on-reading-screen",
+      "description": "읽는 화면에서 문장을 골라 신고한다",
+      "steps": [
+        "문장 신고를 누르기 전에는 문장이 버튼이 아니다",
+        "문장을 고르면 한 번 더 확인하고, 취소하면 아무것도 보내지 않는다",
+        "신고한 자리에 확인 중이라는 말이 보인다",
+        "되살린 문장이면 이미 확인했다고 말하고, 연결이 끊기면 다시 할 수 있다"
+      ],
+      "verify": "cd frontend && npx --no-install vitest run src/features/novel/ReportSentence.test.tsx"
+    },
+    {
+      "id": "report-on-writing-screen",
+      "description": "쓰는 화면에서 앞 문장을 신고하고 다른 소설을 받는다",
+      "steps": [
+        "한 번 더 확인하고, 취소하면 자리와 쓰던 글이 그대로다",
+        "신고하면 새 앞 문장이 보이고 쓰던 글은 남는다",
+        "횟수를 넘기거나 연결이 끊기면 이유를 말한다"
+      ],
+      "verify": "cd frontend && npx --no-install vitest run src/features/novel/ReportPrevious.test.tsx"
+    }
+  ]
+}
