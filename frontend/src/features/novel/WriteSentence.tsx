@@ -162,7 +162,7 @@ function WritingTurn({ turn, readAt, onTurn, onSent }: WritingProps) {
                 </p>
               ),
           )}
-          <p className={book.note}>쓴 문장은 모두에게 공개돼요. 이름, 전화번호, 주소, 학교, 계정은 쓰지 마세요.</p>
+          <p className={book.note}>쓴 문장은 모두에게 공개돼요. 이름, 전화번호, 주소, 학교, 계정은 쓰지 마세요. 보탠 문장은 이 소설에 계속 실려요.</p>
           {ended ? (
             <>
               <button
