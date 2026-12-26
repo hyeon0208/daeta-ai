@@ -10,5 +10,7 @@ interface JpaTurnRepository : JpaRepository<TurnEntity, UUID> {
 
     fun findFirstByWriterIdAndWrittenAtIsNullAndReleasedAtIsNullAndEndsAtAfter(writerId: UUID, now: Instant): TurnEntity?
 
-    fun countByWriterIdAndReleasedAtAfter(writerId: UUID, after: Instant): Long
+    fun countByWriterIdAndReleasedAtAfterAndReportedAtIsNull(writerId: UUID, after: Instant): Long
+
+    fun countByWriterIdAndReportedAtAfter(writerId: UUID, after: Instant): Long
 }

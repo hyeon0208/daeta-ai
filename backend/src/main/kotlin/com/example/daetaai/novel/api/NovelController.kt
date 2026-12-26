@@ -1,11 +1,13 @@
 package com.example.daetaai.novel.api
 
 import com.example.daetaai.novel.application.NovelReadService
+import com.example.daetaai.novel.application.ReportWriteService
 import com.example.daetaai.novel.application.TurnWriteService
 import com.example.daetaai.novel.application.dto.AddSentenceRequest
 import com.example.daetaai.novel.application.dto.AddSentenceResponse
 import com.example.daetaai.novel.application.dto.NovelPageResponse
 import com.example.daetaai.novel.application.dto.NovelResponse
+import com.example.daetaai.novel.application.dto.ReportSentenceResponse
 import com.example.daetaai.novel.application.dto.ShelfResponse
 import com.example.daetaai.novel.application.dto.TurnResponse
 import com.example.daetaai.novel.application.dto.WriterResponse
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController
 class NovelController(
     private val novelReadService: NovelReadService,
     private val turnWriteService: TurnWriteService,
+    private val reportWriteService: ReportWriteService,
 ) : NovelApi {
     @PostMapping("/writers")
     @ResponseStatus(HttpStatus.CREATED)
@@ -50,6 +53,13 @@ class NovelController(
     ): TurnResponse =
         turnWriteService.skipTurn(authorization, turnId)
 
+    @PostMapping("/turns/{turnId}/report")
+    override fun reportPrevious(
+        @PathVariable turnId: UUID,
+        @RequestHeader(HttpHeaders.AUTHORIZATION, required = false) authorization: String?,
+    ): TurnResponse =
+        turnWriteService.reportPrevious(authorization, turnId)
+
     @PostMapping("/turns/{turnId}/sentence")
     override fun addSentence(
         @PathVariable turnId: UUID,
@@ -68,6 +78,10 @@ class NovelController(
         @RequestHeader(HttpHeaders.AUTHORIZATION, required = false) authorization: String?,
     ): NovelResponse =
         novelReadService.getNovel(novelId, authorization)
+
+    @PostMapping("/novels/{novelId}/sentences/{position}/report")
+    override fun reportSentence(@PathVariable novelId: UUID, @PathVariable position: Int): ReportSentenceResponse =
+        reportWriteService.reportSentence(novelId, position)
 
     @GetMapping("/shelf")
     override fun getShelf(@RequestHeader(HttpHeaders.AUTHORIZATION, required = false) authorization: String?): ShelfResponse =

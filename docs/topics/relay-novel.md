@@ -1,8 +1,9 @@
 ---
-description: Read when changing how a turn in a relay novel is taken, skipped or written, how a novel ends, what is hidden until then, how writers are recognized, or the screens of the novel.
+description: Read when changing how a turn in a relay novel is taken, skipped or written, how a novel ends, what is hidden until then, how a sentence is reported and covered, how writers are recognized, or the screens of the novel.
 paths:
   - backend/src/main/kotlin/**/novel/**
   - backend/src/main/resources/db/migration/V3__create_novel.sql
+  - backend/src/main/resources/db/migration/V4__report_sentence.sql
   - frontend/src/features/novel/**
   - frontend/src/proxy.ts
   - frontend/src/platform/writerCookie.ts
@@ -12,7 +13,7 @@ paths:
 ---
 # 이어 쓰는 소설
 
-정책은 `product/PRODUCT.md`, 모양과 문구는 `frontend/design/relay-novel/`이 기준이다. 예전 지점과 질문의 코드는 옆에 그대로 있고 첫 화면에서만 연결이 끊겼다.
+정책은 `product/PRODUCT.md`, 모양과 문구는 `frontend/design/relay-novel/`과 `frontend/design/report-and-hide/`가 기준이다. 예전 지점과 질문의 코드는 옆에 그대로 있고 첫 화면에서만 연결이 끊겼다.
 
 ```mermaid
 sequenceDiagram
@@ -53,6 +54,24 @@ sequenceDiagram
 - 자리 응답에는 바로 앞 문장과 찬 길이만 있고 소설 id도 없다. 쓰는 중인 소설의 id로 읽으면 `NOVEL_NOT_FINISHED`만 준다.
 - 남의 자리 번호는 있는지 알리지 않고 `TURN_ENDED`다.
 - 로그에는 소설 id와 일어난 일만 적는다. 글, 표, 사람 id, 자리 번호는 적지 않는다.
+
+## 신고와 가리기
+
+```mermaid
+stateDiagram-v2
+  NONE --> REPORTED: 신고 한 번
+  REPORTED --> KEPT: 운영자가 되살림
+  REPORTED --> NONE: 운영자가 한꺼번에 되돌림
+  NONE --> REMOVED: 운영자가 지움
+  REPORTED --> REMOVED: 운영자가 지움
+```
+
+- 상태는 `sentence.review_state`에 있다. 신고는 `NONE`일 때만 바꾸는 UPDATE 하나라 운영자의 처리를 덮어쓰지 않는다. 준비한 첫 문장(순서 0)은 가리지 않는다. 왜: `docs/adr/0011-report-as-a-state-of-the-sentence.md`
+- 완성작은 표가 없는 사람도 소설 id와 문장의 순서로 신고한다. 횟수 제한은 없다(T-008). 쓰는 화면은 자리 번호로 신고하고 다른 소설을 받으며, 한 사람이 한 시간에 5번까지다. 다른 소설 받기와 따로 센다(`turn.reported_at`).
+- 가린 글은 쓴 사람에게도 보내지 않는다. 완성작에는 상태만, 내 책장에는 "(확인 중인 문장)"을 보낸다.
+- 신고된 문장이 있는 소설은 아무도 받지 않는다. 지운 문장은 건너뛰고 그 앞 문장을 보여 준다.
+- 쓰는 화면에서 신고하면 `novel.held_until`을 비우지 않고 5분 뒤로 미룬다. 자리를 고르는 요청이 잠근 뒤 다시 보는 것은 소설 한 줄뿐이라, 비우면 신고 직전을 읽은 요청이 그 소설을 받을 수 있다.
+- 운영자의 명령은 `docs/topics/deployment.md`에 있고 시험이 그대로 돌린다. 소설을 지우면 그 자리로 온 요청은 `TURN_ENDED`다.
 
 ## 쓴 사람의 표
 

@@ -237,6 +237,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/novels/{novelId}/sentences/{position}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 완성된 소설의 문장을 신고한다
+         * @description 누구나 할 수 있고 바로 가려진다. 운영자가 되살린 문장과 준비한 첫 문장은 그대로다.
+         */
+        post: operations["reportSentence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/shelf": {
         parameters: {
             query?: never;
@@ -285,6 +305,26 @@ export interface paths {
         get: operations["getCurrentTurn"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/turns/{turnId}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 앞 문장을 신고하고 다른 소설을 받는다
+         * @description 한 시간에 5번까지다. 다시 보내면 지금 잡고 있는 자리를 돌려준다.
+         */
+        post: operations["reportPrevious"];
         delete?: never;
         options?: never;
         head?: never;
@@ -477,6 +517,10 @@ export interface components {
             status: "WAITING" | "ANSWERING" | "GUESSING" | "REVEALED" | "CLOSED";
             text: string;
         };
+        ReportSentenceResponse: {
+            /** @enum {string} */
+            state: "SHOWN" | "REPORTED" | "REMOVED";
+        };
         RevealResponse: {
             correctNicknames: string[];
             /** Format: int32 */
@@ -491,7 +535,9 @@ export interface components {
         SentenceResponse: {
             mine: boolean;
             prepared: boolean;
-            text: string;
+            /** @enum {string} */
+            state: "SHOWN" | "REPORTED" | "REMOVED";
+            text?: string | null;
         };
         ShelfResponse: {
             finished: components["schemas"]["NovelSummaryResponse"][];
@@ -845,6 +891,30 @@ export interface operations {
             };
         };
     };
+    reportSentence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                novelId: string;
+                /** @description 0부터 센 문장의 순서 */
+                position: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSentenceResponse"];
+                };
+            };
+        };
+    };
     getShelf: {
         parameters: {
             query?: never;
@@ -890,6 +960,28 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TurnResponse"];
+                };
+            };
+        };
+    };
+    reportPrevious: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                turnId: string;
+            };
             cookie?: never;
         };
         requestBody?: never;

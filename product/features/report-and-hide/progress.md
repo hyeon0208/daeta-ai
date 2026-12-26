@@ -12,3 +12,5 @@
 - 2026-12-26 approval: 신고 기능을 T-008보다 먼저 공개하고 T-008을 바로 잇는다
 - 2026-12-26 approved: implementation plan by hyeonjun
 - 2026-12-26 approval: design report-and-hide
+- 2026-12-26 읽은 문서: relay-novel, deployment, branch-members, round-screens, question-round, PRODUCT, PLAN, GLOSSARY
+- 2026-12-26 iteration 1: 시험 31개가 실패하는 것을 보고 커밋한 뒤 구현. 서버 전체 시험, 화면 시험 241개, `npm run check` 통과 (human interventions: 0)

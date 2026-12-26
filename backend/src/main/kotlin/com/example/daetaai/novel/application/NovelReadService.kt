@@ -13,6 +13,7 @@ import com.example.daetaai.novel.infrastructure.JpaNovelRepository
 import com.example.daetaai.novel.infrastructure.JpaSentenceRepository
 import com.example.daetaai.novel.infrastructure.JpaTurnRepository
 import com.example.daetaai.novel.infrastructure.JpaWriterRepository
+import com.example.daetaai.novel.infrastructure.getPrevious
 import com.example.daetaai.support.error.BusinessException
 import com.example.daetaai.support.error.ErrorCode
 import java.time.Clock
@@ -40,7 +41,7 @@ class NovelReadService(
         return TurnResponse.of(
             turn = turn,
             novel = novelRepository.getReferenceById(turn.novelId),
-            previous = checkNotNull(sentenceRepository.findFirstByNovelIdOrderByPositionDesc(turn.novelId)),
+            previous = sentenceRepository.getPrevious(turn.novelId),
         )
     }
 

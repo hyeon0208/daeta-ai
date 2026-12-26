@@ -149,6 +149,79 @@
   cursor: default;
 }
 
+.report {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.done {
+  padding: 2px 0 2px 12px;
+  border-left: 3px solid var(--mark);
+  font-size: 15px;
+}
+
+.gone {
+  color: var(--ink-soft);
+  font: 15px/1.6 var(--font);
+}
+
+.choices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choices p,
+.choices button {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px dashed transparent;
+  background: none;
+  color: var(--ink-soft);
+  font: 19px/1.8 var(--serif);
+  text-align: left;
+}
+
+.choices button {
+  border-bottom-color: var(--line-strong);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.choices button[aria-pressed="true"] {
+  border-bottom: 2px solid var(--ink);
+  background: var(--covered);
+}
+
+.choices mark {
+  background: none;
+  color: inherit;
+  text-decoration: underline 2px var(--mark);
+  text-underline-offset: 6px;
+}
+
+.ask {
+  display: grid;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ink);
+}
+
+.ask h2 {
+  font: 400 20px/1.5 var(--serif);
+}
+
 .forward,
 .backward {
   display: contents;

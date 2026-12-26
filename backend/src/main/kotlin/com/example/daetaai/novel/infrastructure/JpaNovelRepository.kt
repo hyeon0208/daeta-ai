@@ -18,7 +18,8 @@ interface JpaNovelRepository : JpaRepository<NovelEntity, UUID> {
     /**
      * 이 사람이 쓸 수 있는 소설 가운데 가장 많이 찬 것을 잠근다. 남이 잠근 소설은 기다리지 않고 건너뛴다.
      * [passedAfter] 뒤에 내놓았거나 쓰지 않고 시간을 넘긴 소설은 뺀다. 빼지 않으면 한 사람이 한 소설을 계속 붙잡을 수 있다.
-     * 조건이 모두 소설 한 줄이나 이 사람의 자리에 있어, 잠그는 사이 바뀐 소설은 데이터베이스가 다시 걸러 준다.
+     * 잠그는 사이 바뀐 소설은 데이터베이스가 소설 한 줄의 조건만 다시 걸러 준다. 신고된 문장은 다른 표에 있어 거르지 못하므로,
+     * 신고할 때 heldUntil을 뒤로 미룬다.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @QueryHints(QueryHint(name = "jakarta.persistence.lock.timeout", value = SKIP_LOCKED))
@@ -33,6 +34,10 @@ interface JpaNovelRepository : JpaRepository<NovelEntity, UUID> {
             where t.writerId = :writerId
               and t.writtenAt is null
               and coalesce(t.releasedAt, t.endsAt) > :passedAfter
+          )
+          and not exists (
+            select s.id from SentenceEntity s
+            where s.novelId = n.id and s.reviewState = REPORTED
           )
         order by n.filledLength desc, n.id
         """,

@@ -3,29 +3,64 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState, type TouchEvent } from 'react'
 import { CopyLink } from '../../platform/CopyLink'
+import { useSend } from '../../platform/useSend'
 import { useWideScreen } from '../../platform/useWideScreen'
 import book from '../../shared/ui/book.module.css'
 import { BookNotice } from '../../shared/ui/BookScreen'
+import { reportSentenceAction } from './actions'
 import type { Novel } from './api'
+import { AskReport } from './AskReport'
 import styles from './novel.module.css'
-import { pagesOf, type Sentence } from './pages'
+import { pagesOf, wordsOf, type Sentence } from './pages'
 import { StartWriting } from './StartWriting'
 
 const SWIPE = 50
+const COVERED = '신고했어요. 운영자가 확인할 때까지 가려 둘게요.'
+const LOOKED_AT = '운영자가 이미 확인한 문장이라 그대로 두었어요.'
+
+type Placed = Sentence & { position: number }
 
 export function NovelReader({ novelId, novel }: { novelId: string; novel: Novel }) {
-  const pages = pagesOf(novel.sentences)
+  // Paged by the novel as it came: covering a sentence must not move the others to another page.
+  const pages = pagesOf(novel.sentences.map((sentence, position): Placed => ({ ...sentence, position })))
+  const [states, setStates] = useState<Record<number, Sentence['state']>>({})
+  const [picking, setPicking] = useState(false)
+  const [picked, setPicked] = useState<number | null>(null)
+  const [notice, setNotice] = useState('')
+  const reporting = useSend()
   const step = useWideScreen() ? 2 : 1
   const [turned, setTurned] = useState({ page: 0, forward: true })
   // On a wide screen the left page is always the first, third, fifth.
   const at = turned.page - (turned.page % step)
-  const shown = pages.slice(at, at + step)
+  const shown = pages
+    .slice(at, at + step)
+    .map((page) => page.map((sentence) => ({ ...sentence, state: states[sentence.position] ?? sentence.state })))
   const isFirst = at === 0
   const isLast = at + step >= pages.length
 
   function turn(forward: boolean) {
-    if (forward ? isLast : isFirst) return
+    // While a report is on its way the page stays, so that its answer is seen.
+    if ((forward ? isLast : isFirst) || reporting.sending) return
+    setPicked(null)
+    setNotice('')
     setTurned({ page: forward ? at + step : at - step, forward })
+  }
+
+  function pick(starting: boolean) {
+    setPicking(starting)
+    setPicked(null)
+    setNotice('')
+  }
+
+  function report(position: number) {
+    void reporting.send(
+      () => reportSentenceAction(novelId, position),
+      ({ state }) => {
+        pick(false)
+        setStates((before) => ({ ...before, [position]: state }))
+        setNotice(state === 'SHOWN' ? LOOKED_AT : COVERED)
+      },
+    )
   }
 
   useEffect(() => {
@@ -55,13 +90,37 @@ export function NovelReader({ novelId, novel }: { novelId: string; novel: Novel 
     <div className={book.book}>
       <header className={book.top}>
         <Link href="/novels">완성된 소설</Link>
+        <button type="button" className={styles.report} disabled={reporting.sending} onClick={() => pick(!picking)}>
+          {picking ? '그만두기' : '문장 신고'}
+        </button>
       </header>
       <main className={book.spread} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <div key={at} className={turned.forward ? styles.forward : styles.backward}>
           {shown.map((sentences, order) => (
             <div key={order} className={book.leaf}>
               {at + order === 0 && <h1 className={book.heading}>{novel.title}</h1>}
-              <Prose sentences={sentences} />
+              {order === 0 && (
+                <p role="status" className={picking || notice ? styles.done : book.hidden}>
+                  {picking ? '신고할 문장을 눌러 주세요.' : notice}
+                </p>
+              )}
+              {picking ? (
+                <Choices sentences={sentences} picked={picked} sending={reporting.sending} onPick={setPicked} />
+              ) : (
+                <Prose sentences={sentences} />
+              )}
+              {picked !== null && sentences.some(({ position }) => position === picked) && (
+                <AskReport
+                  key={picked}
+                  title="이 문장을 신고할까요?"
+                  consequence="바로 모두에게 가려지고, 운영자가 확인해요."
+                  label="신고하기"
+                  sending={reporting.sending}
+                  refusal={reporting.refusal}
+                  onReport={() => report(picked)}
+                  onCancel={() => setPicked(null)}
+                />
+              )}
               {at + order === pages.length - 1 && <Ending novelId={novelId} novel={novel} />}
             </div>
           ))}
@@ -87,12 +146,46 @@ export function NovelReader({ novelId, novel }: { novelId: string; novel: Novel 
 function Prose({ sentences }: { sentences: Sentence[] }) {
   return (
     <p className={book.prose}>
-      {sentences.map(({ text, mine }, order) => (
+      {sentences.map((sentence, order) => (
         <span key={order}>
-          {mine ? <mark>{text}</mark> : <span>{text}</span>}{' '}
+          <Words sentence={sentence} />{' '}
         </span>
       ))}
     </p>
+  )
+}
+
+function Words({ sentence }: { sentence: Sentence }) {
+  const words = wordsOf(sentence)
+  if (sentence.state !== 'SHOWN') return <span className={styles.gone}>{words}</span>
+  return sentence.mine ? <mark>{words}</mark> : <span>{words}</span>
+}
+
+type ChoicesProps = { sentences: Placed[]; picked: number | null; sending: boolean; onPick: (position: number) => void }
+
+/** One sentence to a line, so that a finger finds it. The prepared one and those not shown cannot be reported. */
+function Choices({ sentences, picked, sending, onPick }: ChoicesProps) {
+  return (
+    <ul className={styles.choices}>
+      {sentences.map((sentence) => (
+        <li key={sentence.position}>
+          {sentence.prepared || sentence.state !== 'SHOWN' ? (
+            <p>
+              <Words sentence={sentence} />
+            </p>
+          ) : (
+            <button
+              type="button"
+              aria-pressed={sentence.position === picked}
+              disabled={sending}
+              onClick={() => onPick(sentence.position)}
+            >
+              <Words sentence={sentence} />
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
   )
 }
 

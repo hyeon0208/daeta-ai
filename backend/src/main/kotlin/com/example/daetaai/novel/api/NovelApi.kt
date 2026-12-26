@@ -4,6 +4,7 @@ import com.example.daetaai.novel.application.dto.AddSentenceRequest
 import com.example.daetaai.novel.application.dto.AddSentenceResponse
 import com.example.daetaai.novel.application.dto.NovelPageResponse
 import com.example.daetaai.novel.application.dto.NovelResponse
+import com.example.daetaai.novel.application.dto.ReportSentenceResponse
 import com.example.daetaai.novel.application.dto.ShelfResponse
 import com.example.daetaai.novel.application.dto.TurnResponse
 import com.example.daetaai.novel.application.dto.WriterResponse
@@ -33,6 +34,10 @@ interface NovelApi {
     @SecurityRequirement(name = "writerToken")
     fun skipTurn(turnId: UUID, @Parameter(hidden = true) authorization: String?): TurnResponse
 
+    @Operation(summary = "앞 문장을 신고하고 다른 소설을 받는다", description = "한 시간에 5번까지다. 다시 보내면 지금 잡고 있는 자리를 돌려준다.")
+    @SecurityRequirement(name = "writerToken")
+    fun reportPrevious(turnId: UUID, @Parameter(hidden = true) authorization: String?): TurnResponse
+
     @Operation(summary = "다음 문장을 쓴다", description = "같은 자리로 같은 문장을 다시 보내면 처음과 같이 답한다.")
     @SecurityRequirement(name = "writerToken")
     fun addSentence(turnId: UUID, @Parameter(hidden = true) authorization: String?, request: AddSentenceRequest): AddSentenceResponse
@@ -42,6 +47,9 @@ interface NovelApi {
 
     @Operation(summary = "완성된 소설을 읽는다", description = "쓴 사람 표를 함께 보내면 내 문장을 표시한다.")
     fun getNovel(novelId: UUID, @Parameter(hidden = true) authorization: String?): NovelResponse
+
+    @Operation(summary = "완성된 소설의 문장을 신고한다", description = "누구나 할 수 있고 바로 가려진다. 운영자가 되살린 문장과 준비한 첫 문장은 그대로다.")
+    fun reportSentence(novelId: UUID, @Parameter(description = "0부터 센 문장의 순서") position: Int): ReportSentenceResponse
 
     @Operation(summary = "내가 문장을 쓴 소설을 본다")
     @SecurityRequirement(name = "writerToken")

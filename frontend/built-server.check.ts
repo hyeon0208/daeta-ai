@@ -53,8 +53,8 @@ const novelFor = (token: string): Schemas['NovelResponse'] => ({
   title: summary.title,
   writerCount: 3,
   sentences: [
-    { text: '준비한 첫 문장이다.', mine: false, prepared: true },
-    { text: '내가 쓴 문장이다.', mine: token === WRITER, prepared: false },
+    { text: '준비한 첫 문장이다.', mine: false, prepared: true, state: 'SHOWN' },
+    { text: '내가 쓴 문장이다.', mine: token === WRITER, prepared: false, state: 'SHOWN' },
   ],
 })
 const shelf: Schemas['ShelfResponse'] = { finished: [summary], writing: [{ mySentences: ['책장에만 있는 내 문장이다.'], filledLength: 90 }] }

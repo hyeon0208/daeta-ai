@@ -25,6 +25,8 @@ enum class ErrorCode(
     TURN_NOT_FOUND(HttpStatus.NOT_FOUND, "지금 잡고 있는 자리가 없어요."),
     TURN_ENDED(HttpStatus.CONFLICT, "이 자리는 끝났어요. 새 자리를 받아 주세요."),
     SKIP_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "다른 소설은 한 시간에 5번까지 받을 수 있어요."),
+    REPORT_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "신고는 한 시간에 5번까지 할 수 있어요."),
     NOVEL_NOT_FOUND(HttpStatus.NOT_FOUND, "그런 소설이 없어요."),
+    SENTENCE_NOT_FOUND(HttpStatus.NOT_FOUND, "그런 문장이 없어요."),
     NOVEL_NOT_FINISHED(HttpStatus.CONFLICT, "아직 쓰는 중인 소설이에요."),
 }

@@ -14,6 +14,7 @@ const TEXTS: Record<string, string> = {
   ALREADY_GUESSED: '이미 골랐어요. 한 번만 고를 수 있어요.',
   STATUS_CHANGED: '그사이 다음 단계로 넘어갔어요.',
   SKIP_LIMIT: '다른 소설은 한 시간에 5번까지 받을 수 있어요. 이 문장을 이어 쓰거나 나중에 다시 와 주세요.',
+  REPORT_LIMIT: '신고는 한 시간에 5번까지 할 수 있어요. 나중에 다시 와 주세요.',
   WRITER_REQUIRED: '자리를 받지 못했어요. 이 브라우저가 쿠키를 막고 있지 않은지 확인하고 다시 눌러 주세요.',
   [UNREACHABLE]: '연결이 끊겨 보내지 못했을 수 있어요. 다시 눌러 주세요.',
 }

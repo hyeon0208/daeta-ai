@@ -36,20 +36,52 @@ flowchart LR
 
 아무도 오지 않으면 서버와 데이터베이스가 5분 뒤 잠든다. 이미지를 만들 때 서버를 한 번 띄워 배운 것을 `app.aot`에 담아, CPU 1개와 2GB에서 깨는 시간이 17초에서 3~4초로 줄었다(2026-12-26, 이 컴퓨터). JVM이 이 파일을 쓸 수 없으면 이미지를 만들 때 실패한다. `scripts/dev-up`으로 띄우면 디버거 때문에 이 파일을 쓰지 않는다는 `[error][aot]` 줄이 나오지만 서버는 정상으로 뜬다. 화면 서버는 25초까지 기다린다.
 
-## 나쁜 글 가리기
+## 신고 처리
 
-신고 기능(T-006)이 생길 때까지 운영자가 하루 한 번보다 자주 읽고 Neon의 SQL 화면에서 가린다. 문장을 지우면 순서가 비므로 글만 바꾼다.
+신고된 문장은 바로 가려지고, 쓰는 중인 소설이면 처리할 때까지 멈춘다. 알림이 없으므로(T-014) 운영자가 하루 한 번보다 자주 Neon의 SQL 화면에서 목록을 본다. 명령은 이름이 적힌 것 하나씩, 그 아래 줄을 모두 붙여 넣는다. `OperatorSqlTest`가 여기 적힌 명령을 그대로 꺼내 돌리므로 이름과 모양을 바꾸면 시험도 함께 본다.
 
 ```sql
+-- 신고 목록
+SELECT id AS sentence_id, novel_id, text, reported_at FROM sentence WHERE review_state = 'REPORTED' ORDER BY reported_at;
+
+-- 되살리기
+UPDATE sentence SET review_state = 'KEPT' WHERE id = '문장의 id' AND review_state = 'REPORTED';
+
+-- 문장 지우기
+BEGIN;
+UPDATE sentence SET text = '(지운 문장)', review_state = 'REMOVED' WHERE id = '문장의 id' AND position > 0;
+UPDATE novel SET last_writer_id = (SELECT s.writer_id FROM sentence s WHERE s.novel_id = novel.id AND s.review_state <> 'REMOVED' ORDER BY s.position DESC LIMIT 1) WHERE finished_at IS NULL AND id = (SELECT s.novel_id FROM sentence s WHERE s.id = '문장의 id');
+COMMIT;
+
+-- 소설 지우기
+BEGIN;
+SELECT id FROM novel WHERE id = '소설의 id' FOR UPDATE;
+DELETE FROM sentence WHERE novel_id = '소설의 id';
+DELETE FROM turn WHERE novel_id = '소설의 id';
+DELETE FROM novel WHERE id = '소설의 id';
+COMMIT;
+
+-- 한꺼번에 되돌리기
+UPDATE sentence SET review_state = 'NONE', reported_at = NULL WHERE review_state = 'REPORTED';
+
 -- 최근 문장 읽기
-SELECT id, text, created_at FROM sentence WHERE writer_id IS NOT NULL ORDER BY created_at DESC LIMIT 100;
--- 가리기
-UPDATE sentence SET text = '(지운 문장)' WHERE id = '문장의 id';
+SELECT id AS sentence_id, novel_id, text, created_at FROM sentence WHERE writer_id IS NOT NULL ORDER BY created_at DESC LIMIT 100;
 ```
+
+- 되살린 문장은 다시 신고해도 가려지지 않는다. 그래서 읽어 본 문장만 되살리고, 장난으로 많이 가려졌을 때는 나쁜 글을 먼저 지운 뒤 한꺼번에 되돌린다.
+- 지운 문장과 소설은 되살릴 수 없다. Neon의 복원 이력에는 잠시 남을 수 있다.
+- 신고되지 않은 문장도 id로 지울 수 있다.
 
 ## 되돌리기
 
 - Vercel에서 앞 배포로 되돌린다. 데이터베이스의 표는 되돌아가지 않으므로, 표 변경은 바로 앞 버전도 그대로 돌아가게 만든다.
+- 신고 기능이 없던 버전(V3까지)은 가린 글을 다시 보여 준다. 그 버전으로 되돌리기 전에 신고된 글을 지운다.
+
+```sql
+-- 앞 버전으로 되돌리기 전
+UPDATE sentence SET text = '(지운 문장)', review_state = 'REMOVED' WHERE review_state = 'REPORTED';
+```
+
 - 서버 API가 밖에서 불리면 사람이 Vercel에서 배포를 내린다.
 
 ## 무료 한도와 기록
