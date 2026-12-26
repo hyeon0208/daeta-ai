@@ -33,6 +33,12 @@ class NovelCalls(
     fun add(writer: String?, turnId: String, text: String?): MockHttpServletResponse =
         call(writer, HttpMethod.POST, "turns/$turnId/sentence", mapOf("text" to text))
 
+    fun reportPrevious(writer: String?, turnId: String): MockHttpServletResponse =
+        call(writer, HttpMethod.POST, "turns/$turnId/report")
+
+    fun report(novelId: String, position: Int): MockHttpServletResponse =
+        call(null, HttpMethod.POST, "novels/$novelId/sentences/$position/report")
+
     fun novels(before: String? = null): MockHttpServletResponse =
         call(null, HttpMethod.GET, "novels" + (before?.let { "?before=$it" } ?: ""))
 

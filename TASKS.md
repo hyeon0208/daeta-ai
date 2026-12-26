@@ -8,7 +8,6 @@
 
 ## Planned
 
-- [ ] T-006 [backend] 공개 직후: 완성작과 문장 신고, 신고되면 가리기, 운영자의 소설 삭제 (남이 쓴 앞 문장을 받은 화면에도 신고가 필요한지 정하기) -> depends: T-013 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat: 신고와 가리기
 - [ ] T-007 [backend] 공개 직후: 위기 표현이 보이면 상담 창구 안내 -> depends: T-013 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat: 상담 창구 안내
 - [ ] T-008 [backend] 공개 직후: 자동 프로그램의 반복 요청 막기 (쿠키를 지우면 새 사람이 되어 혼자 이어 쓰거나 넘기기 제한을 피하는 것도 줄인다) -> depends: T-013 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat(be): 반복 요청 제한
 - [ ] T-009 [backend] 공개 뒤 30일 안에: 마지막 방문 30일 뒤 누가 썼는지 잇는 정보 지우기 (`sentence`, `turn`, `novel.last_writer_id` 세 곳을 함께 지운다. `turn.writer_id`는 지금 비울 수 없다. 쓰는 중인 소설에서 지우면 완성할 때 세는 지은이 수가 틀리므로 어떻게 셀지 정한다. `docs/adr/0008-relay-novel-tables-and-skip-locked.md`) -> depends: T-013 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: feat(be): 30일 뒤 삭제
@@ -17,6 +16,8 @@
 - [ ] T-012 [backend] 공개 직후: 예전 놀이(지점, 질문, 대타, 맞히기)의 코드, 시험, 표, 화면, 주제 문서 걷어 내기 (승인된 기준과 시험을 지우므로 사람 승인이 필요하다. 그때까지 닉네임을 받는 API는 밖에서 부를 수 없게 서버를 화면 서버 뒤에만 둔다) -> depends: T-013 -> verify: 기획 때 `acceptance.json` -> skill: pmx-run -> commit: refactor: 예전 놀이 걷어 내기
 
 ## In Progress
+
+- [ ] T-006 [backend] 공개 직후: 완성작과 문장 신고, 신고되면 가리기, 운영자의 소설 삭제 -> depends: T-013 -> files: backend/src/main/resources/db/migration/V4__report_sentence.sql, backend/src/main/kotlin/com/example/daetaai/novel/, backend/src/test/kotlin/com/example/daetaai/novel/, backend/openapi.json, frontend/src/features/novel/, frontend/src/shared/api/, frontend/design/, docs/, product/ -> verify: `product/features/report-and-hide/acceptance.json` -> feature: report-and-hide -> skill: pmx-run -> commit: feat: 신고와 가리기
 
 ## Completed
 

@@ -1,0 +1,14 @@
+# report-and-hide 진행 기록
+
+- 2026-12-26 task: T-006
+- 2026-12-26 reviewers: default (by hyeonjun)
+- 2026-12-26 risky: 데이터베이스 변경, 남의 글을 가리는 권한
+- 2026-12-26 인터뷰 생략: 누가, 왜, 무엇이 성공인지 정책과 사람의 답에서 정했다
+- 2026-12-26 decision: 신고 한 번이면 가림, 쓰는 화면에서도 신고, 운영자 처리는 Neon에서 직접 (by hyeonjun)
+- 2026-12-26 review: plan 2 reviewers, 18 findings, 겹치는 것 포함 (`cross-review.md`대로 고침, 두 가지는 사람에게)
+- 2026-12-26 approved: intent and acceptance (6 items) by hyeonjun
+- 2026-12-26 approval: 되돌리기 어려운 결정, 신고는 횟수를 세지 않고 문장의 상태 칸으로 남긴다
+- 2026-12-26 approval: 되돌리기 어려운 결정, 지운 문장과 소설은 되살릴 수 없게 지운다
+- 2026-12-26 approval: 신고 기능을 T-008보다 먼저 공개하고 T-008을 바로 잇는다
+- 2026-12-26 approved: implementation plan by hyeonjun
+- 2026-12-26 approval: design report-and-hide
