@@ -41,3 +41,45 @@ No outside model answered here; the Claude sub-agents report to the leader.
 |---|---|---|
 | 완성작 신고와 운영자 명령만 먼저 | keep | 쓰는 화면 신고는 사람이 정했다 |
 
+## Review (code) 2026-12-26 14:12 report-and-hide
+
+Reviewers: 3 (size large, range default, risky: backend/src/main/resources/db/migration/V4__report_sentence.sql)
+
+### Lineup
+
+| Seat | Perspectives | Persona | By | Note |
+|---|---|---|---|---|
+| bugs-1 | bugs, structure, screen | senior developer (backend or frontend, by the files changed) | Claude sub-agent |  |
+| fresh-2 | fresh, security | chief architect | Claude sub-agent | replaced Codex subscription: codex exit 1: Error: failed to initialize in-process app-server client: Failed to synchronize managed preferences |
+| goal-3 | goal, tests | senior product manager (PM) | Claude sub-agent |  |
+
+### Opinions
+
+No outside model answered here; the Claude sub-agents report to the leader.
+
+### Leader decision
+
+<!-- The leader checks every point itself and writes accepted or rejected with the reason. No majority vote. -->
+
+| Point (seat) | Decision | Reason |
+|---|---|---|
+| 앞 문장이 지워진 뒤 신고하면 보지 않은 문장이 가려진다 (bugs-1, goal-3) | 받음 | 문장을 지우는 명령이 열린 자리도 끝낸다. 서버는 소설을 잠근 뒤 자리를 읽는다. 시험으로 재현 |
+| 자리를 잡은 사람이 자기 문장 뒤에 쓸 수 있다 (fresh-2, goal-3) | 받음 | 위와 같은 고침. 시험으로 재현 |
+| 문장 지우기 명령의 잠금 순서가 서버와 반대다 (셋 다) | 받음 | 소설을 먼저 잠근다. PostgreSQL 18에서 두 세션으로 확인한다 |
+| 되돌리기 전 명령이 마지막으로 쓴 사람을 고치지 않는다 (goal-3) | 받음 | 같은 트랜잭션에서 고친다. 시험으로 재현 |
+| 되돌리는 사이 온 신고, 멀쩡한 글도 지워짐 (fresh-2) | 받음 | 먼저 목록을 보고, 배포를 바꾼 직후 한 번 더 돌리라고 적음 |
+| V4가 마지막으로 쓴 사람을 고치지 않는다 (bugs-1) | 받음 | V4에 더함 |
+| 앞선 신고의 오류가 다른 문장에 뜬다 (bugs-1) | 받음 | 고르거나 취소하면 지운다. 시험으로 재현 |
+| 취소하거나 신고한 뒤 초점이 사라진다 (bugs-1) | 받음 | 고른 문장, 신고 버튼, 안내 문구로 옮긴다. 시험으로 재현 |
+| 쓰는 화면의 "바로 가려지고"가 늘 맞지는 않다 (bugs-1, goal-3) | 받음 | 이미 확인한 것이 아니면 가려진다고 고치고 사람에게 알린다 |
+| V4를 돌리는 시험이 없고 PostgreSQL 기록이 없다 (goal-3) | 받음 | PostgreSQL 18에서 돌려 기록하기 전에는 작업을 끝내지 않는다. 매번 돌리는 것은 T-014 |
+
+### Fresh start decision
+
+<!-- The fresh-start seat gives alternatives, not fixes. For each, pick one: keep (go on as planned), change now, or next task (write it in TASKS.md), and the reason. -->
+
+| Alternative | Choice | Reason |
+|---|---|---|
+| 운영자 명령을 데이터베이스 함수로 | keep | H2로 시험할 수 없다. 매번 PostgreSQL로 시험하게 되면(T-014) 다시 본다 |
+| 책장도 상태로 응답 | keep | 책장 응답의 모양을 바꾸지 않아도 뜻이 통한다 |
+

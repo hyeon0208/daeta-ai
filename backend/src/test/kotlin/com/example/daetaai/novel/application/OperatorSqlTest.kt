@@ -90,6 +90,37 @@ class OperatorSqlTest : BaseNovelTest() {
             }
         }
 
+        given("그 문장을 보고 이어 쓰던 사람이 있을 때 문장을 지우면") {
+            then("자리가 끝나, 늦은 신고가 보지 않은 앞 문장을 가리지 않는다") {
+                val calls = freshNovels()
+                val (one, two, me, next) = List(4) { calls.writer() }
+                val kept = "앞에 남을 문장이다. 이것도 길게 써서 앞선다."
+                calls.write(one, kept)
+                calls.write(two, BAD)
+                val turn = calls.turn(me)
+                turn.previousSentence shouldBe BAD
+
+                run("문장 지우기", idOf(BAD))
+
+                calls.reportPrevious(me, turn.turnId).shouldRefuse(409, "TURN_ENDED")
+                count("review_state = 'REPORTED'") shouldBe 0
+                calls.turn(next).previousSentence shouldBe kept
+            }
+
+            then("남은 앞 문장을 쓴 사람이 자기 문장 바로 뒤에 쓰지 못한다") {
+                val calls = freshNovels()
+                val (one, two) = calls.writer() to calls.writer()
+                calls.write(one, "앞에 남을 문장이다. 이것도 길게 써서 앞선다.")
+                calls.write(two, BAD)
+                val turn = calls.turn(one)
+                turn.previousSentence shouldBe BAD
+
+                run("문장 지우기", idOf(BAD))
+
+                calls.add(one, turn.turnId, "내 문장 바로 뒤에 쓴 문장이다.").shouldRefuse(409, "TURN_ENDED")
+            }
+        }
+
         given("소설을 지우면") {
             then("목록, 읽기, 내 책장에서 사라진다") {
                 val calls = freshNovels()
@@ -127,6 +158,21 @@ class OperatorSqlTest : BaseNovelTest() {
 
                 count("text = '$BAD'") shouldBe 0
                 count("review_state = 'REPORTED'") shouldBe 0
+            }
+
+            then("다시 새 버전이 되면 멈췄던 소설이 이어지고, 남은 앞 문장을 쓴 사람은 받지 않는다") {
+                val calls = freshNovels()
+                val (one, two, me) = List(3) { calls.writer() }
+                val kept = "앞에 남을 문장이다. 이것도 길게 써서 앞선다."
+                calls.write(one, kept)
+                calls.write(two, BAD)
+                calls.reportPrevious(me, calls.turn(me).turnId).status shouldBe 200
+
+                run("앞 버전으로 되돌리기 전")
+                clock.advance(Duration.ofMinutes(5))
+
+                calls.turn(one).previousSentence shouldNotBe kept
+                calls.turn(two).previousSentence shouldBe kept
             }
         }
     }

@@ -49,8 +49,10 @@ UPDATE sentence SET review_state = 'KEPT' WHERE id = '문장의 id' AND review_s
 
 -- 문장 지우기
 BEGIN;
+SELECT id FROM novel WHERE id = (SELECT novel_id FROM sentence WHERE id = '문장의 id') FOR UPDATE;
 UPDATE sentence SET text = '(지운 문장)', review_state = 'REMOVED' WHERE id = '문장의 id' AND position > 0;
-UPDATE novel SET last_writer_id = (SELECT s.writer_id FROM sentence s WHERE s.novel_id = novel.id AND s.review_state <> 'REMOVED' ORDER BY s.position DESC LIMIT 1) WHERE finished_at IS NULL AND id = (SELECT s.novel_id FROM sentence s WHERE s.id = '문장의 id');
+UPDATE turn SET ends_at = ends_at - INTERVAL '5' MINUTE WHERE written_at IS NULL AND released_at IS NULL AND ends_at = (SELECT n.held_until FROM novel n WHERE n.id = turn.novel_id) AND novel_id = (SELECT s.novel_id FROM sentence s WHERE s.id = '문장의 id' AND s.position > 0);
+UPDATE novel SET last_writer_id = (SELECT s.writer_id FROM sentence s WHERE s.novel_id = novel.id AND s.review_state <> 'REMOVED' ORDER BY s.position DESC LIMIT 1), held_until = NULL WHERE finished_at IS NULL AND id = (SELECT s.novel_id FROM sentence s WHERE s.id = '문장의 id' AND s.position > 0);
 COMMIT;
 
 -- 소설 지우기
@@ -70,16 +72,21 @@ SELECT id AS sentence_id, novel_id, text, created_at FROM sentence WHERE writer_
 
 - 되살린 문장은 다시 신고해도 가려지지 않는다. 그래서 읽어 본 문장만 되살리고, 장난으로 많이 가려졌을 때는 나쁜 글을 먼저 지운 뒤 한꺼번에 되돌린다.
 - 지운 문장과 소설은 되살릴 수 없다. Neon의 복원 이력에는 잠시 남을 수 있다.
-- 신고되지 않은 문장도 id로 지울 수 있다.
+- 신고되지 않은 문장도 id로 지울 수 있다. 그 소설을 이어 쓰던 사람이 있으면 자리가 끝나고 새 자리를 받으라는 안내를 본다.
+- 문장과 소설을 지우는 명령은 서버와 같은 순서로 소설을 먼저 잠근다. 순서를 바꾸면 이어 쓰는 요청과 서로 기다리다 한쪽이 취소될 수 있다.
 
 ## 되돌리기
 
 - Vercel에서 앞 배포로 되돌린다. 데이터베이스의 표는 되돌아가지 않으므로, 표 변경은 바로 앞 버전도 그대로 돌아가게 만든다.
-- 신고 기능이 없던 버전(V3까지)은 가린 글을 다시 보여 준다. 그 버전으로 되돌리기 전에 신고된 글을 지운다.
+- 신고 기능이 없던 버전(V3까지)은 가린 글을 다시 보여 준다. 그 버전으로 되돌리기 전에 신고 목록을 보고 멀쩡한 글은 되살린 뒤, 남은 신고된 글을 모두 지운다. 그사이 들어온 신고가 있을 수 있으니 배포를 바꾼 직후 같은 명령을 한 번 더 돌린다.
 
 ```sql
 -- 앞 버전으로 되돌리기 전
+BEGIN;
+SELECT id FROM novel WHERE finished_at IS NULL ORDER BY id FOR UPDATE;
 UPDATE sentence SET text = '(지운 문장)', review_state = 'REMOVED' WHERE review_state = 'REPORTED';
+UPDATE novel SET last_writer_id = (SELECT s.writer_id FROM sentence s WHERE s.novel_id = novel.id AND s.review_state <> 'REMOVED' ORDER BY s.position DESC LIMIT 1) WHERE finished_at IS NULL;
+COMMIT;
 ```
 
 - 서버 API가 밖에서 불리면 사람이 Vercel에서 배포를 내린다.

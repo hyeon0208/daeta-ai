@@ -90,6 +90,7 @@ function WritingTurn({ turn, readAt, afterReport, onTurn, onReported, onSent }: 
   const taking = useSend()
   const reporting = useSend()
   const [asking, setAsking] = useState(false)
+  const [calledOff, setCalledOff] = useState(false)
   const busy = adding.sending || skipping.sending || taking.sending || reporting.sending
   // The sentence of which nobody knows whether it arrived. Only sending the same one again tells, also after the time is over.
   const [lost, setLost] = useState<string | null>(null)
@@ -223,12 +224,16 @@ function WritingTurn({ turn, readAt, afterReport, onTurn, onReported, onSent }: 
           ) : asking ? (
             <AskReport
               title="앞 문장을 신고할까요?"
-              consequence="앞 문장이 바로 가려지고 다른 소설을 받아요. 쓰던 글은 그대로 있어요."
+              consequence="다른 소설을 받고 쓰던 글은 그대로 있어요. 앞 문장은 운영자가 이미 확인한 것이 아니면 바로 가려져요."
               label="신고하고 다른 소설 받기"
               sending={reporting.sending}
               refusal={reporting.refusal}
               onReport={report}
-              onCancel={() => setAsking(false)}
+              onCancel={() => {
+                reporting.forget()
+                setAsking(false)
+                setCalledOff(true)
+              }}
             />
           ) : (
             <>
@@ -246,7 +251,14 @@ function WritingTurn({ turn, readAt, afterReport, onTurn, onReported, onSent }: 
                 </button>
               )}
               {reporting.refusal !== 'REPORT_LIMIT' && adding.refusal !== UNREACHABLE && (
-                <button type="button" className={book.quietButton} disabled={busy} onClick={() => setAsking(true)}>
+                <button
+                  type="button"
+                  className={book.quietButton}
+                  // Comes back in place of the question that had the keyboard.
+                  autoFocus={calledOff}
+                  disabled={busy}
+                  onClick={() => setAsking(true)}
+                >
                   앞 문장 신고
                 </button>
               )}

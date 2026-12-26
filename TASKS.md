@@ -17,9 +17,10 @@
 
 ## In Progress
 
+- [ ] T-006 [backend] 공개 직후: 완성작과 문장 신고, 신고되면 가리기, 운영자의 소설 삭제 -> depends: T-013 -> files: backend/src/main/resources/db/migration/V4__report_sentence.sql, backend/src/main/kotlin/com/example/daetaai/novel/, backend/src/test/kotlin/com/example/daetaai/novel/, backend/openapi.json, frontend/src/features/novel/, frontend/src/shared/api/, frontend/design/, docs/, product/ -> verify: `product/features/report-and-hide/acceptance.json` -> feature: report-and-hide -> skill: pmx-run -> commit: feat: 신고와 가리기
+
 ## Completed
 
-- [x] T-006 [backend] 공개 직후: 완성작과 문장 신고, 신고되면 가리기, 운영자의 소설 삭제 -> depends: T-013 -> files: backend/src/main/resources/db/migration/V4__report_sentence.sql, backend/src/main/kotlin/com/example/daetaai/novel/, backend/src/test/kotlin/com/example/daetaai/novel/, backend/openapi.json, frontend/src/features/novel/, frontend/src/shared/api/, frontend/design/, docs/, product/ -> verify: `product/features/report-and-hide/acceptance.json` -> feature: report-and-hide -> skill: pmx-run -> commit: feat: 신고와 가리기
 - [x] T-010 [infra] 공개 배포: Vercel 한 프로젝트에 화면과 숨긴 서버, Neon 데이터베이스 -> depends: T-013 -> files: vercel.json, backend/Dockerfile, backend/src/main/resources/application-vercel.yml, backend/src/test/, frontend/vercel.test.ts, frontend/src/shared/api/, .env.example, PLAN.md, product/PRODUCT.md, docs/, product/features/, TASKS.md -> verify: `product/features/public-deploy/acceptance.json` -> feature: public-deploy -> skill: pmx-run -> commit: feat: Vercel 공개 배포
 - [x] T-013 [backend] 다음 문장의 첫 기능: 앞 문장만 보고 이어 쓰고 완성작을 소설책처럼 읽기 -> files: backend/, frontend/, product/, docs/topics/, docs/adr/, docs/INDEX.md, TASKS.md -> verify: `product/features/relay-novel/acceptance.json` -> feature: relay-novel -> skill: pmx-run -> commit: feat: 앞 문장만 보고 이어 쓰는 소설
 - [x] T-005 [frontend] 화면: 지점 열기부터 정체 공개까지 AI 채팅 모양 화면 (폼으로 보낸 줄바꿈은 CRLF 두 글자로 세어 화면의 300자가 거절되므로 보내기 전에 LF로 바꾼다. getQuestion의 INVALID_REQUEST와 BAD_REQUEST는 없는 질문처럼 보여 준다) -> depends: T-004 -> files: frontend/, product/features/first-round-screen/, docs/topics/, docs/adr/, docs/INDEX.md, TASKS.md -> verify: `product/features/first-round/criteria/T-005.json` 초안을 옮긴 `acceptance.json` (계획: `product/features/first-round/implementation.md`) -> feature: first-round-screen -> skill: pmx-run -> commit: feat(fe): 첫 판 화면

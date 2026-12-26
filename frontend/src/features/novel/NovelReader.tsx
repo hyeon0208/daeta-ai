@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState, type TouchEvent } from 'react'
+import { useEffect, useRef, useState, type RefObject, type TouchEvent } from 'react'
 import { CopyLink } from '../../platform/CopyLink'
 import { useSend } from '../../platform/useSend'
 import { useWideScreen } from '../../platform/useWideScreen'
@@ -27,6 +27,8 @@ export function NovelReader({ novelId, novel }: { novelId: string; novel: Novel 
   const [picking, setPicking] = useState(false)
   const [picked, setPicked] = useState<number | null>(null)
   const [notice, setNotice] = useState('')
+  const status = useRef<HTMLParagraphElement>(null)
+  const pickedButton = useRef<HTMLButtonElement>(null)
   const reporting = useSend()
   const step = useWideScreen() ? 2 : 1
   const [turned, setTurned] = useState({ page: 0, forward: true })
@@ -41,14 +43,19 @@ export function NovelReader({ novelId, novel }: { novelId: string; novel: Novel 
   function turn(forward: boolean) {
     // While a report is on its way the page stays, so that its answer is seen.
     if ((forward ? isLast : isFirst) || reporting.sending) return
-    setPicked(null)
+    choose(null)
     setNotice('')
     setTurned({ page: forward ? at + step : at - step, forward })
   }
 
+  function choose(position: number | null) {
+    setPicked(position)
+    reporting.forget()
+  }
+
   function pick(starting: boolean) {
     setPicking(starting)
-    setPicked(null)
+    choose(null)
     setNotice('')
   }
 
@@ -59,6 +66,8 @@ export function NovelReader({ novelId, novel }: { novelId: string; novel: Novel 
         pick(false)
         setStates((before) => ({ ...before, [position]: state }))
         setNotice(state === 'SHOWN' ? LOOKED_AT : COVERED)
+        // What was pressed is gone, so the keyboard goes to what came of it.
+        status.current?.focus()
       },
     )
   }
@@ -100,12 +109,12 @@ export function NovelReader({ novelId, novel }: { novelId: string; novel: Novel 
             <div key={order} className={book.leaf}>
               {at + order === 0 && <h1 className={book.heading}>{novel.title}</h1>}
               {order === 0 && (
-                <p role="status" className={picking || notice ? styles.done : book.hidden}>
+                <p ref={status} tabIndex={-1} role="status" className={picking || notice ? styles.done : book.hidden}>
                   {picking ? '신고할 문장을 눌러 주세요.' : notice}
                 </p>
               )}
               {picking ? (
-                <Choices sentences={sentences} picked={picked} sending={reporting.sending} onPick={setPicked} />
+                <Choices sentences={sentences} picked={picked} sending={reporting.sending} onPick={choose} pickedButton={pickedButton} />
               ) : (
                 <Prose sentences={sentences} />
               )}
@@ -118,7 +127,10 @@ export function NovelReader({ novelId, novel }: { novelId: string; novel: Novel 
                   sending={reporting.sending}
                   refusal={reporting.refusal}
                   onReport={() => report(picked)}
-                  onCancel={() => setPicked(null)}
+                  onCancel={() => {
+                    pickedButton.current?.focus()
+                    choose(null)
+                  }}
                 />
               )}
               {at + order === pages.length - 1 && <Ending novelId={novelId} novel={novel} />}
@@ -161,10 +173,16 @@ function Words({ sentence }: { sentence: Sentence }) {
   return sentence.mine ? <mark>{words}</mark> : <span>{words}</span>
 }
 
-type ChoicesProps = { sentences: Placed[]; picked: number | null; sending: boolean; onPick: (position: number) => void }
+type ChoicesProps = {
+  sentences: Placed[]
+  picked: number | null
+  pickedButton: RefObject<HTMLButtonElement | null>
+  sending: boolean
+  onPick: (position: number) => void
+}
 
 /** One sentence to a line, so that a finger finds it. The prepared one and those not shown cannot be reported. */
-function Choices({ sentences, picked, sending, onPick }: ChoicesProps) {
+function Choices({ sentences, picked, pickedButton, sending, onPick }: ChoicesProps) {
   return (
     <ul className={styles.choices}>
       {sentences.map((sentence) => (
@@ -175,6 +193,7 @@ function Choices({ sentences, picked, sending, onPick }: ChoicesProps) {
             </p>
           ) : (
             <button
+              ref={sentence.position === picked ? pickedButton : undefined}
               type="button"
               aria-pressed={sentence.position === picked}
               disabled={sending}

@@ -97,6 +97,36 @@ describe('reporting a sentence of a finished novel', () => {
 
     expect(await screen.findByText(HIDDEN)).toBeInTheDocument()
   })
+
+  it('does not carry the lost connection over to another sentence', async () => {
+    report.mockRejectedValueOnce(new Error('offline'))
+    show()
+    press('문장 신고')
+    press(BAD)
+    press('신고하기')
+    await screen.findByRole('alert')
+
+    press('취소')
+    press('나는 분명 치과에 가는 길이었다.')
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('keeps the keyboard where the reader was', async () => {
+    report.mockResolvedValue({ ok: true, value: { state: 'REPORTED' } })
+    show()
+    press('문장 신고')
+    press(BAD)
+    expect(screen.getByText('이 문장을 신고할까요?')).toHaveFocus()
+    press('취소')
+    expect(button(BAD)).toHaveFocus()
+
+    press(BAD)
+    press('신고하기')
+
+    await screen.findByText(HIDDEN)
+    expect(screen.getByText(/신고했어요/)).toHaveFocus()
+  })
 })
 
 describe('sentences that are not shown', () => {

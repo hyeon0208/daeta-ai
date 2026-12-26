@@ -14,3 +14,5 @@
 - 2026-12-26 approval: design report-and-hide
 - 2026-12-26 읽은 문서: relay-novel, deployment, branch-members, round-screens, question-round, PRODUCT, PLAN, GLOSSARY
 - 2026-12-26 iteration 1: 시험 31개가 실패하는 것을 보고 커밋한 뒤 구현. 서버 전체 시험, 화면 시험 241개, `npm run check` 통과 (human interventions: 0)
+- 2026-12-26 review: code 3 reviewers, 17 findings, 겹치는 것 포함 (모두 고침, `cross-review.md`)
+- 2026-12-26 iteration 2: 검토에서 나온 문제를 시험 6개로 재현한 뒤 고침. 서버 전체 시험, 화면 시험 244개 통과. PostgreSQL 18과 실제 브라우저 확인은 아직 (human interventions: 0)

@@ -72,4 +72,16 @@ describe('reporting the sentence before', () => {
 
     expect(await screen.findByText(NEXT)).toBeInTheDocument()
   })
+
+  it('forgets the lost connection when it is called off, and gives the keyboard back', async () => {
+    report.mockRejectedValueOnce(new Error('offline'))
+    press('앞 문장 신고')
+    press('신고하고 다른 소설 받기')
+    await screen.findByRole('alert')
+
+    press('취소')
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '앞 문장 신고' })).toHaveFocus()
+  })
 })

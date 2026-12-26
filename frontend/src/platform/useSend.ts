@@ -25,5 +25,5 @@ export function useSend() {
     }
   }
 
-  return { sending, refusal, send }
+  return { sending, refusal, send, forget: () => setRefusal(null) }
 }
